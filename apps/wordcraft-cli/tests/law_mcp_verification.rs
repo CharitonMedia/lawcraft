@@ -66,3 +66,18 @@ fn mcp_without_roots_cannot_verify_profiles() {
     assert_eq!(imported["verified"], json!(false), "MCP import cannot grant verification");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn shared_mcp_core_keeps_lawcraft_identity_and_commands() {
+    let mut server = Server::new(Box::new(law_headless()));
+    let init = call(&mut server, "initialize", json!({"protocolVersion": "2025-06-18"}));
+    let info = &init["result"]["serverInfo"];
+    assert_eq!(info["name"], "wordcraft");
+    assert_eq!(info["title"], "LawCraft");
+    assert_eq!(info["websiteUrl"], "https://github.com/CharitonMedia/lawcraft");
+    let profiles = execute(&mut server, "law.profiles.list", json!({}));
+    assert!(!profiles.is_null(), "LawCraft commands remain reachable through the shared server");
+    let resource = call(&mut server, "resources/read", json!({"uri": "wordcraft://commands"}));
+    let commands = resource["result"]["contents"][0]["text"].as_str().unwrap();
+    assert!(commands.contains("law.profiles.list"), "{commands}");
+}

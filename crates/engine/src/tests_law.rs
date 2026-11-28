@@ -295,3 +295,18 @@ fn import_report_preserves_embedded_docx_font_loading() {
     assert!(!opened.encrypted);
     assert!((end_x(opened.doc) - mono).abs() < 0.01, "the report-based open path must load the embedded font");
 }
+
+#[test]
+fn reported_markdown_open_preserves_source_and_save_reports_both_results() {
+    let mut session = s();
+    let source = "---\ntitle: Court filing\n---\n\n# Heading\n\n<!-- keep this comment -->\n\nText.\n";
+    run(&mut session, "file.open", json!({"path": "filing.md", "data": base64_encode(source.as_bytes())}));
+    let dir = std::env::temp_dir().join(format!("lawcraft-sync-markdown-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("saved.md");
+    let result = run(&mut session, "file.saveAs", json!({"path": path.to_string_lossy()}));
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), source);
+    assert_eq!(result["rewritten"], false);
+    assert!(result["findings"].is_array(), "{result}");
+    std::fs::remove_dir_all(dir).unwrap();
+}
