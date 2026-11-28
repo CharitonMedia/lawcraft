@@ -41,6 +41,7 @@ pub(super) fn apply_plain_lang(s: &Session, path: &str, doc: &mut Document) {
 pub(super) fn finish_open(
     s: &mut Session,
     path: &str,
+    v: &Value,
     password: Option<&str>,
     encrypted: bool,
     pdf: Option<wordcraft_pdf::import::ImportSummary>,
@@ -55,6 +56,10 @@ pub(super) fn finish_open(
         s.file_name = std::path::Path::new(path).file_stem().map(|n| n.to_string_lossy().to_string()).filter(|n| !n.is_empty());
         s.dirty = true;
         s.status = "PDF imported as an editable copy.".into();
+    }
+    // Keep a Markdown file's original source for source view and exact saves.
+    if super::md_source::is_markdown_file(std::path::Path::new(path)) {
+        s.md_file = super::file::markdown_file_text(path, v);
     }
     // Like Word, a document opened with a password is saved with it again.
     if encrypted {

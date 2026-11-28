@@ -75,11 +75,11 @@ impl Context {
     }
 
     /// Page list for an authority, or `"passim"` when `\p` and enough pages.
-    pub(super) fn format_pages(&self, pages: &[u32]) -> String {
+    pub(super) fn format_pages(&self, pages: &[(usize, String)]) -> String {
         if self.passim && pages.len() >= PASSIM_PAGES {
             "passim".to_string()
         } else {
-            pages.iter().map(ToString::to_string).collect::<Vec<_>>().join(", ")
+            pages.iter().map(|(_, label)| label.as_str()).collect::<Vec<_>>().join(", ")
         }
     }
 }
@@ -96,16 +96,33 @@ mod tests {
         assert!(has_switch(r#"TOA \c "1" \p"#, 'p') && !has_switch(r#"TOA \c "1""#, 'p'));
     }
 
+    fn pages(count: usize) -> Vec<(usize, String)> {
+        (1..=count).map(|n| (n, n.to_string())).collect()
+    }
+
     #[test]
     fn category_and_passim() {
         let toa = Context::for_kind(r#"TOA \c "2" \p"#);
         assert!(toa.include_mark(r#"TA \l "A" \c 2"#));
         assert!(!toa.include_mark(r#"TA \l "A" \c 1"#));
         assert!(!toa.include_mark(r#"TA \l "A""#)); // bare TA is category 1
-        assert_eq!(toa.format_pages(&[1, 2, 3, 4, 5]), "passim");
-        assert_eq!(toa.format_pages(&[1, 2]), "1, 2");
+        assert_eq!(toa.format_pages(&pages(5)), "passim");
+        assert_eq!(toa.format_pages(&pages(2)), "1, 2");
         let plain = Context::for_kind("INDEX");
         assert!(plain.include_mark("XE \"x\""));
-        assert_eq!(plain.format_pages(&[1, 2, 3, 4, 5]), "1, 2, 3, 4, 5");
+        assert_eq!(plain.format_pages(&pages(5)), "1, 2, 3, 4, 5");
+    }
+}
+
+#[cfg(test)]
+mod merge_tests {
+    use super::Context;
+
+    #[test]
+    fn authority_pages_keep_upstream_labels_and_count_physical_pages_for_passim() {
+        let pages = vec![(0, "ii".into()), (1, "1".into()), (2, "A1".into())];
+        assert_eq!(Context::for_kind("TOA").format_pages(&pages), "ii, 1, A1");
+        let repeated_labels = (0..5).map(|i| (i, "1".to_string())).collect::<Vec<_>>();
+        assert_eq!(Context::for_kind(r"TOA \p").format_pages(&repeated_labels), "passim");
     }
 }

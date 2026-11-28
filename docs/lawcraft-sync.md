@@ -14,20 +14,15 @@ has to pass before anything is pushed. **By hand** means the sync stops, opens t
 WordCraft sync needs attention" issue and assigns it; the fix is to take WordCraft's version and
 add LawCraft's lines back where WordCraft now keeps that code.
 
-Last checked against WordCraft `v0.18.1` (`079f478b`), 2026-11-17 (Pass 3).
-**42** modified WordCraft code files under `crates/` and `apps/` (Pass 2 was 39; target under 40).
-Three unavoidable Pass 3 additions are listed below; each is under 30 added lines.
-No such file has more than 30 added lines vs `v0.18.1`. Branding, packaging, docs, and
-workspace files outside that count may still differ; they are listed below.
-
-### Pass 3 unavoidable WordCraft-file edits (+3)
-
-| File | Why it had to change | Lines |
-|---|---|---|
-| `crates/engine/src/session/layout.rs` | Scope `module_en` with `enter_session_module` around squiggle/layout proofing so a second `Session::new` on the same thread cannot clear LawCraft session A's module (thread-local bleed). Also copy `module_en` into `preview_layout`. | +3 |
+Last checked against WordCraft `v0.19.1` (`5d658dc033f3139926839bffd6ae0eef558c210c`), 2026-11-28.
+LawCraft version: **1.1.1**. **41** modified WordCraft files under `crates/` and `apps/`
+(the limit is fewer than 45). New LawCraft-owned files are excluded from that count.
+The obsolete `crates/metafile` is removed: LawCraft has no users; upstream now uses `craft-metafile`.
+All craft-libs dependencies, including the proof facade and law-ui, use
+`93dac78c93a7f1fd66e2022edeb089233b1dc45a`.
 
 LawCraft-owned **new** modules (not WordCraft files; they do not appear in
-`--diff-filter=M`) hold the bulk: `crates/engine/src/{hooks,lint,update,law_tests,tests_hooks,
+`--diff-filter=M`) hold the bulk: `crates/engine/src/{hooks,lint,update,tests_law,tests_hooks,
 ribbon_addins,file_access_automation,io_open}.rs`, `session/modules.rs`,
 `cmd/{tracked_edit,file_open,core_wraps,update,citations/toa_law}.rs`,
 `crates/pdf/src/{extract,import,searchability,law_tests}.rs`,
@@ -57,7 +52,7 @@ ribbon_addins,file_access_automation,io_open}.rs`, `session/modules.rs`,
 `ATTRIBUTION.md`, `ROADMAP.md`, `apps/wordcraft/src/default_apps.rs`,
 `apps/wordcraft/src/main.rs` (window title, app id, law install / update thin hooks),
 `assets/app-icon/*`, `crates/control-key/src/lib.rs`, `crates/mcp/src/server.rs`
-(LawCraft serverInfo + automation trait), `packaging/icons.sh`, `packaging/linux/*`,
+(shared `craft_mcp_server::Server`, LawCraft serverInfo + automation tools backend), `packaging/icons.sh`, `packaging/linux/*`,
 `packaging/macos/Info.plist.in`, `packaging/windows/sign.ps1`. Candidates for
 `known_fixes.py` the first time one conflicts.
 
@@ -82,11 +77,11 @@ mods, `replaces_document` side-channel), `crates/engine/src/prefs.rs` (`modules`
 `crates/engine/src/session.rs`, `crates/engine/src/session/documents.rs`,
 `crates/engine/src/session/snapshot.rs`, `crates/engine/src/session/lifecycle.rs`
 (`core_wraps` + `install_commands`; bulk in `session/modules.rs`),
-`crates/engine/src/session/layout.rs` (scoped proof-module guard; Pass 3),
+`crates/engine/src/session/layout.rs` (scoped proof-module guard),
 `crates/engine/src/ribbon.rs` (add-in tab fields; bulk in `ribbon_addins.rs`),
 `crates/engine/src/cmd.rs` (`tracked_edit` / `file_open` / `update` / `core_wraps` mods),
 `crates/engine/src/cmd/options.rs` (modules prefs commands),
-`crates/engine/src/cmd/file.rs` (one-line PDF open + export-check findings),
+`crates/engine/src/cmd/file.rs` (reported open + export-check findings; `finish_open` retains zoom, Markdown source and password; save returns `findings` and `rewritten`),
 `crates/engine/src/cmd/text/autoformat.rs` (`hooks::run_on_text_autoformat` mid-function;
 undo timing requires the call site here),
 `crates/engine/src/cmd/references/toc.rs` (section page prefix + update-fields hook),
@@ -94,6 +89,8 @@ undo timing requires the call site here),
 `toa_law.rs` — `ENTRY_STYLE` pub + `include_mark` / `format_pages`),
 `crates/engine/src/io.rs` (PDF in `OPEN_EXTS`, `OpenedDocument` re-exports; bulk in `io_open.rs`;
 one-line `law-docx` page-prefix apply on read).
+
+`crates/mcp/src/tests/oracle.rs` keeps the pre-migration comparison server at LawCraft's shipped identity; its protocol implementation stays unchanged.
 
 ### PDF import / searchability surface
 
@@ -146,3 +143,129 @@ needs (for example `SectionProps::page_num_prefix`) stay where they are.
 ## Rust toolchain
 
 `rust-toolchain.toml` is LawCraft's own file. It pins Rust 1.99.1 so a newer stable clippy cannot fail LawCraft's CI on WordCraft files LawCraft never edits (Rust 1.100's clippy flagged `crates/formats/src/latex/tests.rs` in WordCraft v0.18.1). When a WordCraft release needs a newer Rust, the sync's gate fails on the toolchain; bump the pin then.
+
+## Exact upstream-file inventory
+
+This inventory lists every modified, deleted or renamed WordCraft file at the baseline above.
+LawCraft-owned additions are described separately above. The code-file count includes manifests.
+
+| Change | Path |
+|---|---|
+| Deleted | `.github/dependabot.yml` |
+| Modified | `.github/workflows/packaging-lint.yml` |
+| Modified | `.github/workflows/release.yml` |
+| Deleted | `.github/workflows/sonarcloud.yml` |
+| Modified | `.github/workflows/windows-arm64.yml` |
+| Modified | `.gitignore` |
+| Modified | `ATTRIBUTION.md` |
+| Modified | `Cargo.lock` |
+| Modified | `Cargo.toml` |
+| Modified | `NOTICE` |
+| Modified | `README.md` |
+| Modified | `ROADMAP.md` |
+| Modified | `apps/wordcraft-cli/Cargo.toml` |
+| Modified | `apps/wordcraft-cli/src/main.rs` |
+| Modified | `apps/wordcraft/Cargo.toml` |
+| Modified | `apps/wordcraft/src/default_apps.rs` |
+| Modified | `apps/wordcraft/src/main.rs` |
+| Deleted | `assets/app-icon/hicolor/128x128/apps/ai.storyteller.wordcraft.png` |
+| Deleted | `assets/app-icon/hicolor/16x16/apps/ai.storyteller.wordcraft.png` |
+| Deleted | `assets/app-icon/hicolor/24x24/apps/ai.storyteller.wordcraft.png` |
+| Deleted | `assets/app-icon/hicolor/256x256/apps/ai.storyteller.wordcraft.png` |
+| Deleted | `assets/app-icon/hicolor/32x32/apps/ai.storyteller.wordcraft.png` |
+| Deleted | `assets/app-icon/hicolor/48x48/apps/ai.storyteller.wordcraft.png` |
+| Deleted | `assets/app-icon/hicolor/512x512/apps/ai.storyteller.wordcraft.png` |
+| Deleted | `assets/app-icon/hicolor/64x64/apps/ai.storyteller.wordcraft.png` |
+| Deleted | `assets/app-icon/hicolor/scalable/apps/ai.storyteller.wordcraft.svg` |
+| Modified | `assets/app-icon/wordcraft-1024.png` |
+| Modified | `assets/app-icon/wordcraft-macos-512.png` |
+| Modified | `assets/app-icon/wordcraft.icns` |
+| Modified | `assets/app-icon/wordcraft.ico` |
+| Modified | `assets/app-icon/wordcraft.svg` |
+| Modified | `crates/control-key/src/lib.rs` |
+| Modified | `crates/doc/src/para.rs` |
+| Modified | `crates/doc/src/section.rs` |
+| Modified | `crates/doc/src/settings.rs` |
+| Modified | `crates/engine/Cargo.toml` |
+| Modified | `crates/engine/src/cmd.rs` |
+| Modified | `crates/engine/src/cmd/citations/generated.rs` |
+| Modified | `crates/engine/src/cmd/file.rs` |
+| Modified | `crates/engine/src/cmd/options.rs` |
+| Modified | `crates/engine/src/cmd/references/toc.rs` |
+| Modified | `crates/engine/src/cmd/text/autoformat.rs` |
+| Modified | `crates/engine/src/io.rs` |
+| Modified | `crates/engine/src/lib.rs` |
+| Modified | `crates/engine/src/prefs.rs` |
+| Modified | `crates/engine/src/ribbon.rs` |
+| Modified | `crates/engine/src/session.rs` |
+| Modified | `crates/engine/src/session/documents.rs` |
+| Modified | `crates/engine/src/session/layout.rs` |
+| Modified | `crates/engine/src/session/lifecycle.rs` |
+| Modified | `crates/engine/src/session/snapshot.rs` |
+| Modified | `crates/mcp/src/server.rs` |
+| Modified | `crates/mcp/src/tests/oracle.rs` |
+| Modified | `crates/pdf/Cargo.toml` |
+| Modified | `crates/pdf/src/lib.rs` |
+| Modified | `crates/ui-egui/src/app.rs` |
+| Modified | `crates/ui-egui/src/app/commands.rs` |
+| Modified | `crates/ui-egui/src/app/files.rs` |
+| Modified | `crates/ui-egui/src/app/frame.rs` |
+| Modified | `crates/ui-egui/src/app/prefs.rs` |
+| Modified | `crates/ui-egui/src/backstage.rs` |
+| Modified | `crates/ui-egui/src/control/handler.rs` |
+| Modified | `crates/ui-egui/src/file_dialogs.rs` |
+| Modified | `crates/ui-egui/src/i18n.rs` |
+| Modified | `crates/ui-egui/src/lib.rs` |
+| Modified | `crates/ui-egui/src/options.rs` |
+| Modified | `crates/ui-egui/src/window_ui.rs` |
+| Modified | `docs/architecture.md` |
+| Modified | `docs/file-format-parity.md` |
+| Modified | `docs/gaps.md` |
+| Modified | `packaging/icons.sh` |
+| Renamed | `packaging/linux/ai.storyteller.wordcraft.desktop` → `packaging/linux/com.charitonmedia.lawcraft.desktop` |
+| Renamed | `packaging/linux/ai.storyteller.wordcraft.metainfo.xml.in` → `packaging/linux/com.charitonmedia.lawcraft.metainfo.xml.in` |
+| Renamed | `packaging/linux/ai.storyteller.wordcraft.mime.xml` → `packaging/linux/com.charitonmedia.lawcraft.mime.xml` |
+| Modified | `packaging/linux/nfpm.yaml` |
+| Modified | `packaging/linux/package.sh` |
+| Modified | `packaging/macos/Info.plist.in` |
+| Modified | `packaging/macos/package.sh` |
+| Modified | `packaging/windows/package.ps1` |
+| Modified | `packaging/windows/sign.ps1` |
+| Modified | `packaging/windows/wordcraft.wxs` |
+| Modified | `xtask/src/layers.rs` |
+
+## v0.19.1 merge rules
+
+Take WordCraft's implementation, then restore LawCraft's thin hooks at the new call sites.
+Never restore translation catalogs. Keep WordCraft's startup updater disabled through
+`update::take_over_wordcraft_updates`; LawCraft's updater retains its own release source.
+Keep the `wordcraft` MCP info name, `LawCraft` title and LawCraft repository website URL.
+The automation wrapper belongs inside the shared core's tools backend, including resource calls.
+TOA passim counts physical pages and prints upstream's formatted labels. Both the upstream
+`docx` → `formats` layer ordering and LawCraft's `law-docx` → `docx`, `ui-egui` → `law-ui`
+ordering are required. Keep `addins` and `addin:<id>` alongside upstream's options panes.
+
+## v0.19.1 validation
+
+The 2026-11-28 merge ran `cargo xtask ci` with Rust 1.99.1, language data from
+`e56d26244bbac099bfd42e23fb12f78a4be418a7` and fonts from
+`b076417b5880bd4154bd22f00695b1d28c6bea83`. Formatting and clippy passed; nextest ran
+all selected tests with `--no-fail-fast`: 5,807 passed, one failed, 10 skipped.
+The sole failure, `wordcraft-pdf::tests::chart_and_equation_text_keep_their_pdf_bytes`,
+also fails identically on unmodified WordCraft v0.19.1 with the same environment:
+the ToUnicode set lacks U+1D465 (mathematical italic x). This is the merge PRD's
+permitted baseline exception, not a green full-gate result.
+
+Because `xtask ci` stops at the failing test, its remaining checks ran separately:
+`cargo xtask i18n-report`, `cargo xtask language`, `cargo test --workspace --doc`,
+`cargo xtask assets`, `cargo xtask layers` and `cargo xtask wasm`; all passed.
+Layers checked 22 crates with no violations; WASM checked 17 crates. Real CLI MCP
+smokes exercised all-tool discovery, legal command/resource access and an appendix
+prefix save/open/resave round trip; the merged Options screen was inspected headlessly.
+
+## Revision history
+
+| Date | Change |
+|---|---|
+| 2026-11-28 | Merge WordCraft v0.19.1; shared MCP core, refreshed craft-proof facade and exact 41-file code inventory; version 1.1.1. |
+| 2026-11-17 | v0.18.1 Pass 3: session-scoped proofing module and thin LawCraft hooks. |
