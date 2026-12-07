@@ -2,6 +2,8 @@
 //! Edit Pleading (`law.pleadings.edit` with no params), and what it shares with File › Options ›
 //! LawCraft: the firm details and the saved courts. English only, like the options page.
 
+use craft::ui::contract::{Bind, Entry, Show as _};
+use craft::ui::pickers::Select;
 use egui::{RichText, Ui};
 use serde_json::{Map, Value, json};
 use wordcraft_ui_egui::file_dialogs::FileDialogRequest;
@@ -498,21 +500,20 @@ fn form_ui(ui: &mut Ui, form: &mut PleadingForm) {
         }
         field(ui, "Title", &mut form.title, true);
         if !form.courts.is_empty() {
-            let l = ui.label("Saved court");
-            let mut pick: Option<Value> = None;
-            egui::ComboBox::from_id_salt("law_saved_court")
-                .selected_text("Choose a court…")
-                .width(260.0)
-                .show_ui(ui, |ui| {
-                    for c in &form.courts {
-                        if ui.selectable_label(false, c["name"].as_str().unwrap_or("")).clicked() {
-                            pick = Some(c.clone());
-                        }
-                    }
+            ui.label("Saved court");
+            let entries: Vec<Entry<usize>> =
+                form.courts.iter().enumerate().map(|(i, c)| Entry::new(i, c["name"].as_str().unwrap_or("").to_string())).collect();
+            let pick = ui
+                .push_id("law_saved_court", |ui| {
+                    Select::new("Saved court".to_string(), Bind::given(usize::MAX), &entries)
+                        .placeholder("Choose a court…".to_string())
+                        .show(ui)
+                        .events
+                        .committed()
+                        .copied()
                 })
-                .response
-                .labelled_by(l.id);
-            if let Some(c) = pick {
+                .inner;
+            if let Some(c) = pick.and_then(|i| form.courts.get(i).cloned()) {
                 form.use_court(&c);
             }
             ui.end_row();
@@ -623,23 +624,21 @@ fn side_ui(
         ui.horizontal(|ui| {
             let l = ui.label("Role");
             let shown = if side.other { "Other".to_string() } else { side.role.clone() };
-            egui::ComboBox::from_id_salt("role")
-                .selected_text(shown)
-                .width(140.0)
-                .show_ui(ui, |ui| {
-                    for role in roles {
-                        if ui.selectable_label(!side.other && side.role == *role, *role).clicked() {
-                            side.role = (*role).to_string();
-                            side.other = false;
-                        }
-                    }
-                    if ui.selectable_label(side.other, "Other").clicked() && !side.other {
-                        side.other = true;
-                        side.role.clear();
-                    }
-                })
-                .response
-                .labelled_by(l.id);
+            let mut entries: Vec<Entry<String>> = roles.iter().map(|r| Entry::new((*r).to_string(), (*r).to_string())).collect();
+            entries.push(Entry::new("Other".to_string(), "Other".to_string()));
+            let pick =
+                ui.push_id("role", |ui| Select::new("Role".to_string(), Bind::given(shown), &entries).show(ui).events.committed().cloned()).inner;
+            match pick.as_deref() {
+                Some("Other") if !side.other => {
+                    side.other = true;
+                    side.role.clear();
+                }
+                Some("Other") | None => {}
+                Some(role) => {
+                    side.role = role.to_string();
+                    side.other = false;
+                }
+            }
             if side.other {
                 ui.add(egui::TextEdit::singleline(&mut side.role).hint_text("Role").desired_width(160.0)).labelled_by(l.id);
             }

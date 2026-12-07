@@ -12,6 +12,8 @@ workspace = true
 wordcraft-engine = { workspace = true }
 wordcraft-law = { workspace = true }
 wordcraft-ui-egui = { workspace = true }
+# Its pickers (`craft::ui::pickers::Select`), from the same craft facade as wordcraft-ui-egui.
+craft = { workspace = true, features = ["ui"] }
 egui = { workspace = true }
 serde_json = { workspace = true }
 

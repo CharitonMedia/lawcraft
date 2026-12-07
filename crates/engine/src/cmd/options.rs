@@ -81,6 +81,25 @@ fn words_param(v: &Value, k: &str) -> Result<Vec<String>, CmdError> {
 }
 
 /// Open File › Options (or change settings programmatically via `file.options`).
+/// The `modules` param: each add-in id and whether it is to be on (none when absent).
+fn modules_param(v: &Value) -> Result<Vec<(String, bool)>, CmdError> {
+    let mut module_values = Vec::new();
+    match v.get("modules") {
+        None | Some(Value::Null) => {}
+        Some(Value::Object(m)) => {
+            for (k, val) in m {
+                let b = match val {
+                    Value::Bool(b) => *b,
+                    _ => return Err(CmdError::Params(format!("`modules.{k}` must be true or false"))),
+                };
+                module_values.push((k.clone(), b));
+            }
+        }
+        Some(_) => return Err(CmdError::Params("`modules` must be an object of true/false".into())),
+    }
+    Ok(module_values)
+}
+
 fn options(s: &mut Session, v: &Value) -> CmdResult {
     let pane = match p::str(v, "pane") {
         Some(name) if PANES.contains(&name) || name.strip_prefix("addin:").is_some_and(|id| !id.is_empty()) => name,
@@ -162,20 +181,7 @@ fn options(s: &mut Session, v: &Value) -> CmdResult {
     let check_spelling = bool_param(v, "checkSpelling")?;
     let add = words_param(v, "addWords")?;
     let remove = words_param(v, "removeWords")?;
-    let mut module_values = Vec::new();
-    match v.get("modules") {
-        None | Some(Value::Null) => {}
-        Some(Value::Object(m)) => {
-            for (k, val) in m {
-                let b = match val {
-                    Value::Bool(b) => *b,
-                    _ => return Err(CmdError::Params(format!("`modules.{k}` must be true or false"))),
-                };
-                module_values.push((k.clone(), b));
-            }
-        }
-        Some(_) => return Err(CmdError::Params("`modules` must be an object of true/false".into())),
-    }
+    let module_values = modules_param(v)?;
 
     let setting = author.is_some()
         || initials.is_some()

@@ -2,6 +2,8 @@
 //! details ([`crate::pleading::firm_section`]). English only:
 //! the add-in's own words aren't in WordCraft's interface catalogs.
 
+use craft::ui::contract::{Bind, Entry, Show as _};
+use craft::ui::pickers::Select;
 use std::collections::BTreeMap;
 
 use egui::{RichText, Ui, vec2};
@@ -643,19 +645,17 @@ fn checks_editor(app: &mut Ctx<'_>, ui: &mut Ui, profile_id: &str, doc_key: &str
         let kind = ch["kind"].as_str().unwrap_or("");
         ui.group(|ui| {
             ui.horizontal(|ui| {
-                let kind_label = ui.label("Kind:");
+                ui.label("Kind:");
                 let mut selected_kind = kind.to_string();
-                let combo = egui::ComboBox::from_id_salt(("law_check_kind", profile_id, doc_key, i))
-                    .selected_text(&selected_kind)
-                    .width(200.0)
-                    .show_ui(ui, |ui| {
-                        for k in CHECK_KINDS {
-                            if ui.selectable_label(selected_kind == *k, *k).clicked() {
-                                selected_kind = k.to_string();
-                            }
-                        }
-                    });
-                combo.response.labelled_by(kind_label.id);
+                let entries: Vec<Entry<String>> = CHECK_KINDS.iter().map(|k| Entry::new((*k).to_string(), (*k).to_string())).collect();
+                let picked = ui
+                    .push_id(("law_check_kind", profile_id, doc_key, i), |ui| {
+                        Select::new("Kind:".to_string(), Bind::given(selected_kind.clone()), &entries).show(ui).events.committed().cloned()
+                    })
+                    .inner;
+                if let Some(k) = picked {
+                    selected_kind = k;
+                }
                 if selected_kind != kind && commit_pending_drafts(app) {
                     reload_profile(app, profile_id, profile);
                     let mut checks = current_checks(profile, doc_key);
