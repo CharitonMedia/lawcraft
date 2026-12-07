@@ -15,7 +15,7 @@ WordCraft sync needs attention" issue and assigns it; the fix is to take WordCra
 add LawCraft's lines back where WordCraft now keeps that code.
 
 Last checked against WordCraft `v0.20.2` (`683cf4f8c`, the first release after WordCraft's interface port), 2026-12-07.
-LawCraft version: **1.1.1**. **43** modified WordCraft files under `crates/` and `apps/`
+LawCraft version: **1.1.1**. **44** modified WordCraft files under `crates/` and `apps/`
 (the limit is fewer than 45). New LawCraft-owned files are excluded from that count.
 The obsolete `crates/metafile` is removed: LawCraft has no users; upstream now uses `craft-metafile`.
 All craft-libs dependencies, including the proof facade, use
@@ -59,7 +59,8 @@ ribbon_addins,file_access_automation,io_open}.rs`, `session/modules.rs`,
 
 ### Workspace and tooling
 
-`Cargo.toml` (law / law-ui / law-docx / proof path deps), `xtask/src/layers.rs` (layer table),
+`Cargo.toml` (law / law-ui / law-docx / proof path deps), `xtask/src/layers.rs` (layer table), `xtask/src/main.rs` (`law` joins the WASM test
+exclusions: its `proptest` dev-dependency does not build for wasm32),
 `.gitignore`, `.github/sync/sync.sh`, `.github/sync/known_fixes.py`,
 `.github/sync/check_sync_list.py`, `.github/workflows/sync.yml`,
 `.github/workflows/build-release.yml`, `.github/workflows/sonarcloud.yml`,
@@ -116,7 +117,8 @@ of the preferences page), `crates/ui-egui/src/prefs.rs` (`update_prefs` in the s
 
 `apps/wordcraft/Cargo.toml`, `apps/wordcraft-cli/Cargo.toml`,
 `apps/wordcraft-cli/src/main.rs` (mods + thin `with_law` / update dispatch; bulk in
-`law_cli.rs`, `session_boot.rs`, `update_check.rs`).
+`law_cli.rs`, `session_boot.rs`, `update_check.rs`), `apps/wordcraft-cli/src/tests.rs` (the
+`update` subcommand's row in the agent-reach table).
 
 ### Docs LawCraft adds or extends
 
@@ -166,6 +168,7 @@ LawCraft-owned additions are described separately above. The code-file count inc
 | Modified | `ROADMAP.md` |
 | Modified | `apps/wordcraft-cli/Cargo.toml` |
 | Modified | `apps/wordcraft-cli/src/main.rs` |
+| Modified | `apps/wordcraft-cli/src/tests.rs` |
 | Modified | `apps/wordcraft/Cargo.toml` |
 | Modified | `apps/wordcraft/src/default_apps.rs` |
 | Modified | `apps/wordcraft/src/main.rs` |
@@ -236,6 +239,7 @@ LawCraft-owned additions are described separately above. The code-file count inc
 | Modified | `packaging/windows/sign.ps1` |
 | Modified | `packaging/windows/wordcraft.wxs` |
 | Modified | `xtask/src/layers.rs` |
+| Modified | `xtask/src/main.rs` |
 
 ## v0.20.2 merge rules
 
@@ -287,9 +291,30 @@ Layers checked 22 crates with no violations; WASM checked 17 crates. Real CLI MC
 smokes exercised all-tool discovery, legal command/resource access and an appendix
 prefix save/open/resave round trip; the merged Options screen was inspected headlessly.
 
+## v0.20.2 validation
+
+The 2026-12-07 merge ran the `cargo xtask ci` steps with Rust 1.99.1, language data from
+`217f4130d7d3dbb21a160f23f6b0021918906cc0` and no `CRAFT_FONTS_DIR`, in a sandbox that runs
+as root. Formatting, clippy (`-D warnings`), `i18n-report`, `language`, `assets`, `layers`
+(no violations), `wasm` (18 crates, 10 test crates) and `cargo test --workspace --doc` passed.
+nextest with `--no-fail-fast`: 7,113 run, 7,102 passed, 11 failed, 5 skipped. All 11 come
+from the environment, not the merge:
+
+- 8 `wordcraft-law-ui::law_settings` tests make a settings file read-only to force a save
+  failure; root writes it anyway. All 26 `law_settings` tests pass as a non-root user.
+- `wordcraft-ui-egui::options::tests::folder_settings_have_apply_and_clear` needs an Arabic
+  font, which CI gets from craft-fonts.
+- `wordcraft-pdf::tests::mixed_rtl_ltr_text_extracts_correctly` fails the same way on
+  unmodified WordCraft in this sandbox.
+- `wordcraft-cli::it reproducible_pdf::a_pinned_epoch_dates_the_file_and_not_the_edits_in_it`
+  depends on the sandbox's time zone.
+
+CI with craft-fonts is the gate of record for these.
+
 ## Revision history
 
 | Date | Change |
 |---|---|
+| 2026-12-07 | Merge WordCraft v0.20.2 (interface port): add-in pages, updater bar, close guard and file picks moved onto the craft framework; law-ui on the `craft` facade; 44-file inventory. |
 | 2026-11-28 | Merge WordCraft v0.19.1; shared MCP core, refreshed craft-proof facade and exact 41-file code inventory; version 1.1.1. |
 | 2026-11-17 | v0.18.1 Pass 3: session-scoped proofing module and thin LawCraft hooks. |
