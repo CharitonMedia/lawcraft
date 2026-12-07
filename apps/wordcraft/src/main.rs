@@ -1304,7 +1304,9 @@ mod smoke {
         run.settle();
         assert!(run.app.app.dialog_host_mut().shows_modal());
         let tree = run.frames.tree();
-        for label in ["WordCraft", "Contributors", "Models", "Language data"] {
+        // About names this edition (LawCraft), as the rest of the interface does.
+        let app_name = wordcraft_ui_egui::i18n::rebrand("WordCraft");
+        for label in [app_name.as_str(), "Contributors", "Models", "Language data"] {
             assert!(tree.keys().into_iter().any(|key| craft::ui::testing::access::name(&tree, key) == Some(label)), "About exposes {label}");
         }
         run.step(vec![egui::Event::Key {
