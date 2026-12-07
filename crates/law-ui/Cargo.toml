@@ -13,10 +13,10 @@ wordcraft-engine = { workspace = true }
 wordcraft-law = { workspace = true }
 wordcraft-ui-egui = { workspace = true }
 egui = { workspace = true }
-# The same craft-libs rev as wordcraft-ui-egui's (docs/lawcraft-sync.md): its combo box.
-craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "93dac78c93a7f1fd66e2022edeb089233b1dc45a" }
 serde_json = { workspace = true }
 
 [dev-dependencies]
+# The integration tests' runtime install (`craft::ui::testing`), control requests and scripted file service.
+craft = { workspace = true, features = ["ui-testing", "automation"] }
 wordcraft-doc = { workspace = true }
 egui_kittest = { workspace = true, features = ["wgpu", "snapshot"] }

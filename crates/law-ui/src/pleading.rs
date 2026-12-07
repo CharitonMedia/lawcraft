@@ -429,7 +429,7 @@ pub(crate) fn show(app: &mut Ctx<'_>, ctx: &egui::Context) {
             // File › New went through: the blank document is in place.
             form.pending = None;
             keep = !create(app, &mut form);
-        } else if app.dialog.is_none() && !app.file_dialog_open() {
+        } else if app.dialog_host.is_empty() && !app.file_dialog_open() {
             // The Save Changes prompt (or its Save As) was cancelled: nothing is created and the
             // window stays.
             form.pending = None;
@@ -500,7 +500,7 @@ fn form_ui(ui: &mut Ui, form: &mut PleadingForm) {
         if !form.courts.is_empty() {
             let l = ui.label("Saved court");
             let mut pick: Option<Value> = None;
-            craft_ui::ComboBox::from_id_salt("law_saved_court")
+            egui::ComboBox::from_id_salt("law_saved_court")
                 .selected_text("Choose a court…")
                 .width(260.0)
                 .show_ui(ui, |ui| {
@@ -623,7 +623,7 @@ fn side_ui(
         ui.horizontal(|ui| {
             let l = ui.label("Role");
             let shown = if side.other { "Other".to_string() } else { side.role.clone() };
-            craft_ui::ComboBox::from_id_salt("role")
+            egui::ComboBox::from_id_salt("role")
                 .selected_text(shown)
                 .width(140.0)
                 .show_ui(ui, |ui| {
@@ -720,7 +720,7 @@ fn submit(app: &mut Ctx<'_>, form: &mut PleadingForm) -> bool {
     if form.edit {
         return match app.run("law.pleadings.edit", form.params()) {
             Ok(_) => {
-                app.canvas.want_focus = true;
+                app.focus_page_after_pass();
                 true
             }
             Err(e) => {
@@ -781,7 +781,7 @@ fn place_caret(app: &mut Ctx<'_>) {
     if app.run("select.text", json!({"text": "["})).is_ok() {
         app.session.sel = wordcraft_engine::Selection::caret(app.session.sel.anchor.clone());
     }
-    app.canvas.want_focus = true;
+    app.focus_page_after_pass();
 }
 
 /// File › Options › LawCraft: the firm details New Pleading signs with.

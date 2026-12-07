@@ -45,12 +45,15 @@ pub(super) fn finish_open(
     password: Option<&str>,
     encrypted: bool,
     pdf: Option<wordcraft_pdf::import::ImportSummary>,
+    disk_stamp: Option<crate::io::FileStamp>,
 ) -> CmdResult {
     if let Some(z) = s.doc.settings.zoom {
         super::view::restore_zoom(s, z);
     }
     // A reflowed PDF is a new editable document, never an implicit overwrite of the source.
     s.path = if pdf.is_some() { None } else { Some(path.into()) };
+    // What AutoSave checks the file against; a reflowed PDF has no file of its own to keep.
+    s.disk_stamp = if pdf.is_some() { None } else { disk_stamp };
     if pdf.is_some() {
         // Save As suggests the PDF's own name, as a Word document.
         s.file_name = std::path::Path::new(path).file_stem().map(|n| n.to_string_lossy().to_string()).filter(|n| !n.is_empty());

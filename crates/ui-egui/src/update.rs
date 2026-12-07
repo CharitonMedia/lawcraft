@@ -482,7 +482,7 @@ pub(crate) fn reboot_bar(app: &mut WordApp, ui: &mut Ui) {
     if !app.update.reboot_notice {
         return;
     }
-    let t = Tokens::get(ui.ctx());
+    let t = if ui.visuals().dark_mode { Tokens::dark() } else { Tokens::light() };
     let mut acknowledged = false;
     egui::Panel::top("update_reboot_notice")
         .frame(egui::Frame::NONE.fill(t.panel).inner_margin(egui::Margin::symmetric(12, 6)).stroke(Stroke::new(1.0, t.border)))
@@ -511,7 +511,7 @@ fn message_bar(app: &mut WordApp, ui: &mut Ui) {
         return;
     }
     let Some(message) = app.update.message.clone() else { return };
-    let t = Tokens::get(ui.ctx());
+    let t = if ui.visuals().dark_mode { Tokens::dark() } else { Tokens::light() };
     let mut dismissed = false;
     egui::Panel::top("update_message_notice")
         .frame(egui::Frame::NONE.fill(t.panel).inner_margin(egui::Margin::symmetric(12, 6)).stroke(Stroke::new(1.0, t.border)))
@@ -534,7 +534,7 @@ pub fn bar(app: &mut WordApp, ui: &mut Ui) {
     reboot_bar(app, ui);
     message_bar(app, ui);
     let Some(notice) = app.update.notice.clone() else { return };
-    let t = Tokens::get(ui.ctx());
+    let t = if ui.visuals().dark_mode { Tokens::dark() } else { Tokens::light() };
     let mut close = false;
     let ctx = ui.ctx().clone();
     egui::Panel::top("update_notice")
@@ -548,14 +548,16 @@ pub fn bar(app: &mut WordApp, ui: &mut Ui) {
                     if (notice.one_click || notice.verified_update) && !notice.external_updater {
                         if ui.button(tl!("Update")).clicked() {
                             if app.update.unsaved_blocks(&app.session) {
-                                let name = app.prompt_name();
-                                app.dialog = Some(crate::dialogs::Dialog::SaveChanges {
-                                    name,
-                                    then: "file.checkForUpdates".into(),
-                                    params: json!({"force": true, "apply": true}),
-                                    document: app.session.document_id(),
-                                    message: String::new(),
-                                });
+                                // Save / Don't Save / Cancel first; the check runs once it is answered.
+                                let documents = vec![app.session.document_id()];
+                                if let Err(e) = app.begin_closing(
+                                    craft::quit::CloseScope::Close,
+                                    documents,
+                                    "file.checkForUpdates".into(),
+                                    json!({"force": true, "apply": true}),
+                                ) {
+                                    app.status(e);
+                                }
                             } else if app.update.worker.is_none() {
                                 queue_check(app, json!({"force": true, "apply": true}), false, &ctx);
                             }
@@ -641,7 +643,7 @@ pub fn startup_prompt(app: &mut WordApp, ui: &mut Ui, open: &mut bool) {
 
 /// The current time in Unix seconds (0 when unknown).
 fn now_secs() -> u64 {
-    let ms = crate::now_ms();
+    let ms = craft::platform::clock::unix_ms();
     if ms.is_finite() && ms > 0.0 { (ms / 1000.0) as u64 } else { 0 }
 }
 
@@ -682,7 +684,7 @@ mod tests {
         assert!(app.update.quit_pending, "a successful one-click update keeps the quit for the close path");
         assert!(!app.quit_requested, "the close path, not a direct quit, runs");
         assert!(!quit_requested(&mut app), "unsaved edits block the close");
-        assert!(matches!(app.dialog, Some(crate::dialogs::Dialog::SaveChanges { .. })), "the save prompt is shown");
+        assert!(app.closing.is_some(), "the save prompt is shown");
 
         // Cancelling keeps the document open; nothing is lost.
         app.run("ui.saveChanges", json!({"answer": "cancel"})).unwrap();
@@ -707,7 +709,7 @@ mod tests {
         // The user types before the host acts on the quit.
         app.session.dirty = true;
         assert!(!quit_requested(&mut app), "unsaved edits block the close");
-        assert!(matches!(app.dialog, Some(crate::dialogs::Dialog::SaveChanges { .. })), "the save prompt is shown");
+        assert!(app.closing.is_some(), "the save prompt is shown");
 
         // Cancelling keeps the document open; nothing is lost.
         app.run("ui.saveChanges", json!({"answer": "cancel"})).unwrap();
@@ -723,13 +725,9 @@ mod tests {
         app.run("text.insert", json!({"text": "unsaved"})).unwrap();
         assert!(app.session.dirty);
         assert!(app.update.unsaved_blocks(&app.session), "unsaved work stops an update");
-        app.dialog = Some(crate::dialogs::Dialog::SaveChanges {
-            name: "Document".into(),
-            then: "file.checkForUpdates".into(),
-            params: json!({"force": true, "apply": true}),
-            document: app.session.document_id(),
-            message: String::new(),
-        });
+        let documents = vec![app.session.document_id()];
+        app.begin_closing(craft::quit::CloseScope::Close, documents, "file.checkForUpdates".into(), json!({"force": true, "apply": true})).unwrap();
+        assert!(app.closing.is_some(), "the save prompt is shown");
         let _ = app.run("ui.saveChanges", json!({"answer": "dontSave"}));
         assert!(!app.update.unsaved_blocks(&app.session), "Don't Save lets the update past this revision");
 
@@ -740,7 +738,7 @@ mod tests {
         };
         let _ = apply_worker_result(&mut app, done, false, true);
         assert!(quit_requested(&mut app), "the update quits without a second prompt");
-        assert!(app.dialog.is_none(), "no save prompt");
+        assert!(app.closing.is_none(), "no save prompt");
 
         // A later edit is a new revision: it is protected again.
         let mut app2 = crate::WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), crate::Services::default());
@@ -784,7 +782,7 @@ mod tests {
             std::thread::sleep(Duration::from_millis(5));
         }
         assert!(!worker_busy(&app));
-        assert!(app.status_msg.is_some(), "the running check's answer is shown");
+        assert!(app.status.is_some(), "the running check's answer is shown");
     }
 
     /// No update client to run the check off the UI thread: a manual check runs it here and answers.
@@ -794,7 +792,7 @@ mod tests {
         let mut app = crate::WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), crate::Services::default());
         assert!(app.session.update_http.is_none());
         queue_check(&mut app, json!({"force": true}), true, &ctx);
-        assert!(app.status_msg.is_some());
+        assert!(app.status.is_some());
     }
 
     /// WordCraft's Check for Updates (the ribbon's Help button, `ui.checkForUpdates`, and
@@ -805,8 +803,8 @@ mod tests {
             let mut app = crate::WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), crate::Services::default());
             take_over_wordcraft_updates(&mut app);
             app.run(id, json!({})).unwrap();
-            assert!(app.status_msg.is_some(), "{id}: LawCraft's check answers");
-            assert!(!app.updates_rt.manual_window_open, "{id}: WordCraft's updater window stays closed");
+            assert!(app.status.is_some(), "{id}: LawCraft's check answers");
+            assert!(app.dialog_host.is_empty(), "{id}: WordCraft's updater window stays closed");
         }
     }
 
@@ -898,7 +896,7 @@ mod tests {
         let _ = apply_worker_result(&mut app, done, false, true);
         assert!(!app.update.quit_pending, "macOS must not quit after opening the dmg");
         assert!(!app.quit_requested);
-        let msg = app.status_msg.as_ref().map(|(s, _)| s.as_str()).unwrap_or("");
+        let msg = app.status.as_ref().map(|s| s.text.as_str()).unwrap_or("");
         assert!(msg.contains("Drag WordCraft into Applications"), "expected drag instruction in status, got {msg:?}");
     }
 
@@ -924,14 +922,7 @@ mod tests {
             "the handoff instruction is kept for Backstage: {:?}",
             app.update.message
         );
-        let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_ui_state(
-            |ui, app: &mut crate::WordApp| {
-                let ctx = ui.ctx().clone();
-                app.logic(&ctx);
-                app.ui(ui);
-            },
-            app,
-        );
+        let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_eframe(|_| app);
         h.run_steps(4);
         assert!(
             h.query_by_label("Drag WordCraft into Applications, then reopen it.").is_some(),
@@ -984,7 +975,7 @@ mod tests {
         assert!(acted, "the pending update quit is handled");
         assert!(commands.contains(&egui::ViewportCommand::CancelClose), "the pending window close must be cancelled: {commands:?}");
         assert!(!commands.contains(&egui::ViewportCommand::Close), "the window must not close under the save prompt");
-        assert!(matches!(app.dialog, Some(crate::dialogs::Dialog::SaveChanges { .. })), "the save prompt is shown");
+        assert!(app.closing.is_some(), "the save prompt is shown");
     }
 
     /// The restart banner also defers the quit; a simultaneous window-close event must be
@@ -1017,14 +1008,7 @@ mod tests {
         app.run("ui.backstage", json!({"value": true, "page": "home"})).unwrap();
         app.update.reboot_notice = true;
         app.update.quit_pending = true;
-        let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_ui_state(
-            |ui, app: &mut crate::WordApp| {
-                let ctx = ui.ctx().clone();
-                app.logic(&ctx);
-                app.ui(ui);
-            },
-            app,
-        );
+        let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_eframe(|_| app);
         h.run_steps(4);
         assert!(
             h.query_by_label("WordCraft was updated. Restart the computer to finish the update.").is_some(),
@@ -1052,14 +1036,7 @@ mod tests {
             verified_update: false,
             external_updater: false,
         });
-        let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_ui_state(
-            |ui, app: &mut crate::WordApp| {
-                let ctx = ui.ctx().clone();
-                app.logic(&ctx);
-                app.ui(ui);
-            },
-            app,
-        );
+        let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_eframe(|_| app);
         h.run_steps(4);
         assert!(h.query_by_label("WordCraft 9.0.0 is available.").is_some(), "the version is shown over Backstage");
         assert!(h.query_by_label("Fixes and improvements").is_some(), "the release notes are shown over Backstage");
@@ -1081,14 +1058,7 @@ mod tests {
         assert!(app.has_document() && !app.ui.backstage);
         app.update.reboot_notice = true;
         app.update.quit_pending = true;
-        let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_ui_state(
-            |ui, app: &mut crate::WordApp| {
-                let ctx = ui.ctx().clone();
-                app.logic(&ctx);
-                app.ui(ui);
-            },
-            app,
-        );
+        let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_eframe(|_| app);
         h.run_steps(4);
         assert!(
             h.query_by_label("WordCraft was updated. Restart the computer to finish the update.").is_some(),
@@ -1115,14 +1085,7 @@ mod tests {
             verified_update: false,
             external_updater: false,
         });
-        let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_ui_state(
-            |ui, app: &mut crate::WordApp| {
-                let ctx = ui.ctx().clone();
-                app.logic(&ctx);
-                app.ui(ui);
-            },
-            app,
-        );
+        let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_eframe(|_| app);
         h.run_steps(4);
         assert!(h.query_by_label("WordCraft 9.0.0 is available.").is_some(), "the version is shown in the editor");
         assert!(h.query_by_label("Fixes and improvements").is_some(), "the release notes are shown in the editor");

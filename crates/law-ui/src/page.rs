@@ -213,7 +213,7 @@ fn flush_drafts(app: &mut Ctx<'_>, profile_id: &str) -> bool {
 
 /// The LawCraft settings page (only when the module is on).
 pub fn page(app: &mut Ctx<'_>, ui: &mut Ui) {
-    let t = Tokens::get(ui.ctx());
+    let t = if ui.visuals().dark_mode { Tokens::dark() } else { Tokens::light() };
     ui.label(RichText::new("LawCraft").font(semibold(15.0)));
     ui.label(
         RichText::new(
@@ -645,7 +645,7 @@ fn checks_editor(app: &mut Ctx<'_>, ui: &mut Ui, profile_id: &str, doc_key: &str
             ui.horizontal(|ui| {
                 let kind_label = ui.label("Kind:");
                 let mut selected_kind = kind.to_string();
-                let combo = craft_ui::ComboBox::from_id_salt(("law_check_kind", profile_id, doc_key, i))
+                let combo = egui::ComboBox::from_id_salt(("law_check_kind", profile_id, doc_key, i))
                     .selected_text(&selected_kind)
                     .width(200.0)
                     .show_ui(ui, |ui| {
