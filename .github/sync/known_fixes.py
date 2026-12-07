@@ -83,16 +83,19 @@ def linux_nfpm(path):
 
 
 def packaging_lint(path):
-    """WordCraft's own installer policy job runs only in WordCraft's repository."""
+    """WordCraft's own installer policy and Nightly contract jobs run only in WordCraft's repository."""
     text = theirs(path)
     marker = "    if: github.repository == 'storytold/wordcraft'\n"
-    if marker in text or "  windows-install-policy:\n" not in text:
-        return text
-    return text.replace(
-        "  windows-install-policy:\n",
-        "  windows-install-policy:\n    # WordCraft's own installer policy; LawCraft packages with its own MSI (packaging/windows).\n" + marker,
-        1,
-    )
+    jobs = [
+        ("  windows-install-policy:\n",
+         "    # WordCraft's own installer policy; LawCraft packages with its own MSI (packaging/windows).\n"),
+        ("  nightly-source-contract:\n",
+         "    # WordCraft's Nightly pipeline (its app id, icons and signing); nightly*.yml run only there too.\n"),
+    ]
+    for header, comment in jobs:
+        if header in text and header + comment + marker not in text:
+            text = text.replace(header, header + comment + marker, 1)
+    return text
 
 
 def ours_stage(path):

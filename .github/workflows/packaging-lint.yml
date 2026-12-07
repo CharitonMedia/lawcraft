@@ -53,6 +53,8 @@ jobs:
         run: ./packaging/windows/test-install-policy.ps1 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'craft-install-policy-tests')
 
   nightly-source-contract:
+    # WordCraft's Nightly pipeline (its app id, icons and signing); nightly*.yml run only there too.
+    if: github.repository == 'storytold/wordcraft'
     name: Nightly source contracts (no build or signing)
     runs-on: ubuntu-latest
     timeout-minutes: 5

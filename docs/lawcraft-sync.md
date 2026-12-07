@@ -41,7 +41,7 @@ ribbon_addins,file_access_automation,io_open}.rs`, `session/modules.rs`,
 | `packaging/macos/package.sh` | `LawCraft.app` and `lawcraft-*` file names | WordCraft's version, renamed by `.github/sync/known_fixes.py` |
 | `packaging/linux/nfpm.yaml` | `com.charitonmedia.lawcraft.*` and `doc/lawcraft` paths (match `package.sh` staging) | WordCraft's version, renamed by `known_fixes.py` |
 | `.github/workflows/windows-arm64.yml` | Install folder `LawCraft`, `lawcraft.exe`, `lawcraft-cli.exe` | WordCraft's version, renamed by `known_fixes.py` |
-| `.github/workflows/packaging-lint.yml` | WordCraft's installer-policy job checks WordCraft's MSI only | WordCraft's version, limited to WordCraft's repository by `known_fixes.py` |
+| `.github/workflows/packaging-lint.yml` | WordCraft's installer-policy job checks WordCraft's MSI only; its Nightly source-contract job checks WordCraft's Nightly pipeline (app id, icons, signing), which runs only in WordCraft's repository | WordCraft's version, limited to WordCraft's repository by `known_fixes.py` |
 | `.github/workflows/release.yml` | LawCraft publishes its own releases (`build-release.yml`, its own permissions and schedule) | LawCraft's version |
 | `docs/architecture.md` | The `law`, `law-ui`, `law-docx`, and `proof` rows in the crate table | WordCraft's version; LawCraft rows added by `known_fixes.py` / hand |
 | `docs/file-format-parity.md` | LawCraft opens PDFs as editable copies | WordCraft's version with LawCraft's PDF open row, by `known_fixes.py` |
