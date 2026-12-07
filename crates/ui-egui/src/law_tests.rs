@@ -1,5 +1,6 @@
 //! LawCraft-owned UI tests: replaces_document save prompt, PDF import, and updater behaviour.
 use super::*;
+use craft::automation::control::{ControlRequest, Reply};
 use egui_kittest::kittest::Queryable;
 use serde_json::{Value, json};
 use wordcraft_engine::Session;
@@ -15,7 +16,7 @@ fn comment_harness() -> (egui_kittest::Harness<'static, WordApp>, u32) {
     a.run("select.text", json!({"text": "text"})).unwrap();
     let id = a.run("review.newComment", json!({"text": "Original"})).unwrap()["id"].as_u64().unwrap() as u32;
     a.run("view.commentsPane", json!({"value": false})).unwrap();
-    let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_ui_state(
+    let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(0.08).build_ui_state(
         |ui, app: &mut WordApp| {
             let ctx = ui.ctx().clone();
             app.logic(&ctx);
@@ -24,31 +25,39 @@ fn comment_harness() -> (egui_kittest::Harness<'static, WordApp>, u32) {
         a,
     );
     for _ in 0..6 {
-        h.step();
+        crate::test_harness::frame(&mut h);
     }
     (h, id)
 }
 
-fn click_balloon(h: &mut egui_kittest::Harness<'static, WordApp>, id: u32) {
-    h.state_mut().canvas.balloon = None;
-    for _ in 0..2 {
-        h.step();
+/// A primary click at `at` (press and release a frame apart).
+fn click_at(h: &mut egui_kittest::Harness<'static, WordApp>, at: egui::Pos2) {
+    for pressed in [true, false] {
+        h.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() });
+        crate::test_harness::frame(h);
     }
+}
+
+/// Opens comment `id`'s message for editing, as a person does: a click selects the card, a double
+/// click (after egui's double-click delay has passed since the first) opens its edit field.
+fn click_balloon(h: &mut egui_kittest::Harness<'static, WordApp>, id: u32) {
     let card = h.state().canvas.balloon_rects.iter().find(|(i, _)| *i == id).map(|(_, r)| *r).expect("the comment has a balloon");
     let at = card.left_top() + egui::vec2(30.0, 8.0);
-    h.event(egui::Event::PointerMoved(at));
-    h.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() });
-    h.step();
-    h.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() });
-    for _ in 0..3 {
-        h.step();
+    click_at(h, at);
+    assert_eq!(h.state().canvas.selected_balloon(), Some(id), "the click selected the balloon");
+    let delay = h.ctx.options(|o| o.input_options.max_double_click_delay);
+    for _ in 0..((delay / 0.08).ceil() as usize + 1) {
+        crate::test_harness::frame(h);
     }
-    assert_eq!(h.state().canvas.balloon, Some(id), "the click selected the balloon");
+    click_at(h, at);
+    click_at(h, at);
+    crate::test_harness::frame(h);
+    assert!(h.state().canvas.comments.editing.is_some(), "a double click on the card opens its edit");
 }
 
 fn type_in(h: &mut egui_kittest::Harness<'static, WordApp>, text: &str) {
     h.event(egui::Event::Text(text.into()));
-    h.step();
+    crate::test_harness::frame(h);
 }
 
 /// A module's command that opens a new document in place of this one asks to save unsaved
@@ -138,7 +147,7 @@ fn control_update_check_reports_current() {
     let body = Arc::clone(&latest);
     a.session.update_http = Some(Arc::new(move |u, _| if u == LATEST_API { Ok(body.as_bytes().to_vec()) } else { Ok(vec![]) }));
     let (req, _rx) = ControlRequest::new("engine.execute", json!({"command": "file.checkForUpdates", "params": {"force": true}}));
-    let control::Outcome::Done(reply) = control::handle(&mut a, &ctx, &req) else {
+    let Reply::Done(reply) = control::handle(&mut a, &ctx, &req) else {
         panic!("update check replies at once on the control channel");
     };
     assert_eq!(reply.get("ok"), Some(&json!(true)));
@@ -152,14 +161,14 @@ fn control_update_check_reports_current() {
 fn manual_update_check_reports_current_error_and_failure() {
     let mut a = app();
     update::report_update_check(&mut a, Ok(json!({"status": "current", "current": "0.6.1"})));
-    assert!(a.status_msg.as_ref().is_some_and(|(m, _)| m.contains("up to date")), "{:?}", a.status_msg);
+    assert!(a.status.as_ref().is_some_and(|m| m.text.contains("up to date")), "{:?}", a.status.as_ref().map(|s| &s.text));
     update::report_update_check(&mut a, Ok(json!({"status": "error", "error": wordcraft_engine::update::MSG_CHECK_FAILED, "errorDetail": "dns"})));
-    assert!(a.status_msg.as_ref().is_some_and(|(m, _)| m.contains("reach GitHub")), "{:?}", a.status_msg);
+    assert!(a.status.as_ref().is_some_and(|m| m.text.contains("reach GitHub")), "{:?}", a.status.as_ref().map(|s| &s.text));
     update::report_update_check(&mut a, Err("nope".to_string()));
-    assert!(a.status_msg.as_ref().is_some_and(|(m, _)| m.contains("reach GitHub")), "{:?}", a.status_msg);
-    a.status_msg = None;
+    assert!(a.status.as_ref().is_some_and(|m| m.text.contains("reach GitHub")), "{:?}", a.status.as_ref().map(|s| &s.text));
+    a.status = None;
     update::report_update_check(&mut a, Ok(json!({"status": "available"})));
-    assert!(a.status_msg.is_none(), "the notice bar speaks for itself: {:?}", a.status_msg);
+    assert!(a.status.is_none(), "the notice bar speaks for itself: {:?}", a.status.as_ref().map(|s| &s.text));
     assert!(a.update.message.is_none(), "an available update draws its own notice, not the bar message");
 }
 
@@ -171,14 +180,7 @@ fn manual_update_check_answer_is_rendered_in_backstage() {
     a.run("ui.backstage", json!({"value": true, "page": "home"})).unwrap();
     update::report_update_check(&mut a, Ok(json!({"status": "current", "current": "0.6.1"})));
     assert!(a.update.message.as_deref().is_some_and(|m| m.contains("up to date")), "{:?}", a.update.message);
-    let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_ui_state(
-        |ui, app: &mut WordApp| {
-            let ctx = ui.ctx().clone();
-            app.logic(&ctx);
-            app.ui(ui);
-        },
-        a,
-    );
+    let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_eframe(|_| a);
     h.run_steps(4);
     assert!(h.query_by_label("WordCraft is up to date.").is_some(), "the answer is rendered over Backstage");
 }
@@ -211,7 +213,7 @@ fn pdf_import_picker_and_report_keep_the_conversion_unsaved() {
     assert!(body.contains("Editable in the window"));
     assert!(app.session.dirty && app.session.path.is_none());
     assert!(app.pdf_import_report.as_ref().is_some_and(|r| !r.warnings.is_empty()));
-    app.dialog = None;
+    app.pdf_import_report = None;
     app.run("text.insert", json!({"text": "Edited: "})).unwrap();
     assert!(app.session.doc.plain_text(wordcraft_doc::StoryRef::Body).starts_with("Edited: "));
 }

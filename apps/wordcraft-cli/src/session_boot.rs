@@ -24,11 +24,9 @@ pub(crate) fn headless_session(
 ) -> Result<wordcraft_mcp::Headless, String> {
     let mut headless = wordcraft_mcp::Headless::default();
     headless.session.update_http = Some(http);
+    // The caller confines the whole process to the same roots first (`confine_process`, in
+    // `run_mcp`); a test must not, so this only scopes the session to them.
     if let Some(roots) = roots {
-        // Every thread of this process, not only the server's: nothing reaches past the roots.
-        wordcraft_engine::file_access::confine_process(roots.clone());
-        let show = |root: Option<&std::path::Path>| root.map_or_else(|| "none".to_string(), |r| r.display().to_string());
-        eprintln!("wordcraft-cli: files confined: read root {}, write root {}", show(roots.read_root()), show(roots.write_root()));
         headless = headless.with_automation_roots(Some(roots));
     }
     if let Some(name) = author {

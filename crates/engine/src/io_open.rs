@@ -63,7 +63,7 @@ pub fn open_path_report_in(path: &std::path::Path, password: Option<&str>, regio
         // Pictures referenced by a relative path load from beside the HTML file.
         let images = LocalImages::new(path.parent().unwrap_or(std::path::Path::new("")));
         let html = wordcraft_formats::html::decode(&bytes);
-        let mut doc = wordcraft_formats::html::import_on(&html, &|src| images.load(src), &region_page(region));
+        let mut doc = wordcraft_formats::html::import_on(&html, &|src| images.load(src), &region_page(region))?;
         fit_pictures(&mut doc);
         opened(&mut doc);
         return Ok(OpenedDocument { doc, encrypted: false, pdf: None });

@@ -11,7 +11,6 @@ use wordcraft_engine::Session;
 use wordcraft_law::MODULE;
 use wordcraft_law_ui::LawAddIn;
 use wordcraft_law_ui::pleading::{PleadingForm, firm_from};
-use wordcraft_ui_egui::dialogs::Dialog;
 use wordcraft_ui_egui::{Services, WordApp};
 
 /// The firm details file sits beside the process-wide profile store; one test at a time.
@@ -35,14 +34,25 @@ fn law_app() -> WordApp {
 }
 
 fn harness(a: WordApp) -> egui_kittest::Harness<'static, WordApp> {
-    egui_kittest::Harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_ui_state(
-        |ui, app: &mut WordApp| {
-            let ctx = ui.ctx().clone();
-            app.logic(&ctx);
-            app.ui(ui);
-        },
-        a,
-    )
+    // A `WordApp` frame needs the craft runtime installed on the context before the first frame.
+    egui_kittest::Harness::builder()
+        .with_context_setup(|ctx| {
+            craft::ui::shell::embed::install(
+                ctx,
+                craft::ui::testing::install_spec(),
+                &wordcraft_ui_egui::ui_fonts(wordcraft_ui_egui::i18n::Lang::EN),
+            )
+            .expect("the craft runtime installs on a fresh test context");
+        })
+        .with_size(egui::vec2(1440.0, 900.0))
+        .build_ui_state(
+            |ui, app: &mut WordApp| {
+                let ctx = ui.ctx().clone();
+                app.logic(&ctx);
+                app.ui(ui);
+            },
+            a,
+        )
 }
 
 fn form(a: &mut WordApp) -> &mut PleadingForm {
@@ -179,7 +189,7 @@ fn unsaved_work_stays_open_beside_the_new_pleading() {
     h.get_by_label("Create").click();
     h.run_steps(4);
     let a = h.state_mut();
-    assert!(!matches!(a.dialog, Some(Dialog::SaveChanges { .. })), "nothing to save first");
+    assert!(a.dialog_host.is_empty(), "nothing to save first");
     assert!(!is_open(a));
     assert_ne!(a.session.document_id(), before, "a new document");
     assert!(body(a).contains("STATE OF MISSOURI"));
@@ -271,7 +281,9 @@ fn from_contacts_fills_a_party() {
     let picked = path.to_str().unwrap().to_string();
     let mut s = Session::new(Document::new());
     s.prefs.modules.insert(MODULE.into(), true);
-    let mut a = WordApp::new(s, Services { pick_open: Some(Box::new(move |_| Some(picked.clone()))), ..Default::default() });
+    let files = std::sync::Arc::new(craft::host::ScriptedFiles::answering([craft::host::Picked::Paths(vec![picked.into()])]));
+    let host = craft::host::Host::builder(craft::host::AppInfo { id: "lawcraft-test", name: "LawCraft", version: "0" }).files(files).build();
+    let mut a = WordApp::new(s, Services::default()).with_host(std::sync::Arc::new(host));
     a.add_addin(Box::new(LawAddIn::default()));
     a.run("law.pleadings.new", json!({})).unwrap();
     let mut h = harness(a);

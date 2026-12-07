@@ -89,9 +89,11 @@ USAGE:
                                               page can't be drawn or a picture is missing or undecodable
                                               (report on stderr, as for convert --strict)
   wordcraft-cli run [--file F | --template T] [--script FILE|-] [--cmd 'id={json}' …]
-                    [--save OUT] [--page N] [--scale S] [--print] [--author NAME]
+                    [--save OUT …] [--page N] [--scale S] [--print] [--author NAME]
                                               run commands headlessly, then save (--author names
                                               who tracked changes and comments are by).
+                                              Repeat --save OUT to write multiple outputs in order,
+                                              after any outputs from --script.
                                               PNG saves use --page (1-based, default 1) and --scale (default 2).
                                               --script runs a JSON file (- is stdin) first:
                                               {\"file\"?, \"template\"?, \"commands\": [{\"command\": id,
@@ -105,14 +107,26 @@ USAGE:
   wordcraft-cli commands [--json]             list every command
   wordcraft-cli parity [--markdown]           feature-catalog parity
   wordcraft-cli update --check                ask GitHub for a newer release (JSON)
-  wordcraft-cli mcp [--connect HOST:PORT | --author NAME] [--automation-read-root DIR] [--automation-write-root DIR]
-                                              MCP server on stdio (headless, or bridged to the app).
-                                              --automation-read-root / --automation-write-root confine
-                                              the files the agent's commands read (open, insert text
-                                              or picture, mail-merge data, templates…) and write (save,
-                                              export, merge output…) to DIR, links followed; a root left
-                                              out grants none of its access. They apply to the headless
-                                              server and are an error with --connect.
+  wordcraft-cli validate <file> [--json]      structural integrity check (exit 0 pass, 1 fail, 2 incomplete, 3 usage/IO)
+  wordcraft-cli mcp [--automation-read-root DIR --automation-write-root DIR] [--headless]
+                    [--when-closed launch|headless|error] [--author NAME]
+                                              MCP server on stdio. While AI agents are on in
+                                              ArtCraft Launcher › Settings › AI agents, each tool
+                                              call goes to the open WordCraft window, working in
+                                              its agent folder (File › Options › Agents); while
+                                              WordCraft is closed, --when-closed or that page's
+                                              choice decides: open it, work without a window, or
+                                              ask to open it. Otherwise, and with --headless, a
+                                              headless session, which needs both roots: the
+                                              agent's commands read files (open, insert text or
+                                              picture, mail-merge data, templates…) only inside
+                                              the read root and write them (save, export, merge
+                                              output…) only inside the write root, links followed;
+                                              the same folder may be both. Given with AI agents
+                                              on, the roots replace the agent folder for headless
+                                              work. --author names the author of a headless
+                                              session's tracked changes and comments.
+                                              --connect HOST:PORT is deprecated and ignored.
   wordcraft-cli zotero <command> <file> [--cmd 'id={json}' …] [--save OUT] [--trace] [--port P]
                                               run a Zotero command on a document (Zotero must be
                                               running): addEditCitation, addEditBibliography,

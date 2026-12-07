@@ -188,6 +188,13 @@ pub struct Settings {
     /// `w:sectPr` slot here (see [`crate::section::PAGE_NUM_PREFIX_DOCVAR`]); those are consumed on read.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub doc_vars: Vec<(String, String)>,
+    /// Hide spelling errors in this document only (`w:hideSpellingErrors`): no squiggles under
+    /// misspelled words.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub hide_spelling_errors: bool,
+    /// Hide grammar errors in this document only (`w:hideGrammaticalErrors`).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub hide_grammar_errors: bool,
     /// The document was opened from ODF: the standard's rules that differ from Word's apply as
     /// it is laid out.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -355,6 +362,8 @@ impl Default for Settings {
             remove_personal_info: false,
             remove_date_time: false,
             doc_vars: Vec::new(),
+            hide_spelling_errors: false,
+            hide_grammar_errors: false,
             odf: None,
         }
     }

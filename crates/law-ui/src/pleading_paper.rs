@@ -1,6 +1,8 @@
 //! File › Options › LawCraft › a court profile › Pleading Paper: the document type's
 //! `pleadingPaper` block, field by field. English only, like the rest of the page.
 
+use craft::ui::contract::{Bind, Entry, Show as _};
+use craft::ui::pickers::Select;
 use egui::{RichText, Ui};
 use serde_json::{Value, json};
 
@@ -73,18 +75,15 @@ pub fn editor(app: &mut Ctx<'_>, ui: &mut Ui, profile_id: &str, doc_key: &str, d
         for (key, label, options) in
             [("leftRule", "Left rule:", &["double", "single", "none"][..]), ("rightRule", "Right rule:", &["single", "none"][..])]
         {
-            let l = ui.label(label);
+            crate::caption(ui, label);
             let cur = b[key].as_str().unwrap_or(options[0]).to_string();
-            let mut pick = cur.clone();
-            craft_ui::ComboBox::from_id_salt(("law_pp_rule", key, profile_id, doc_key))
-                .selected_text(&pick)
-                .show_ui(ui, |ui| {
-                    for o in options {
-                        ui.selectable_value(&mut pick, (*o).to_string(), *o);
-                    }
+            let entries: Vec<Entry<String>> = options.iter().map(|o| Entry::new((*o).to_string(), (*o).to_string())).collect();
+            let pick = ui
+                .push_id(("law_pp_rule", key, profile_id, doc_key), |ui| {
+                    Select::new(label.to_string(), Bind::given(cur.clone()), &entries).show(ui).events.committed().cloned()
                 })
-                .response
-                .labelled_by(l.id);
+                .inner
+                .unwrap_or_else(|| cur.clone());
             if pick != cur {
                 changed = Some((key, json!(pick)));
             }

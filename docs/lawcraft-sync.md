@@ -14,12 +14,13 @@ has to pass before anything is pushed. **By hand** means the sync stops, opens t
 WordCraft sync needs attention" issue and assigns it; the fix is to take WordCraft's version and
 add LawCraft's lines back where WordCraft now keeps that code.
 
-Last checked against WordCraft `v0.19.1` (`5d658dc033f3139926839bffd6ae0eef558c210c`), 2026-11-28.
-LawCraft version: **1.1.1**. **41** modified WordCraft files under `crates/` and `apps/`
+Last checked against WordCraft `v0.20.2` (`683cf4f8c`, the first release after WordCraft's interface port), 2026-12-07.
+LawCraft version: **1.1.1**. **44** modified WordCraft files under `crates/` and `apps/`
 (the limit is fewer than 45). New LawCraft-owned files are excluded from that count.
 The obsolete `crates/metafile` is removed: LawCraft has no users; upstream now uses `craft-metafile`.
-All craft-libs dependencies, including the proof facade and law-ui, use
-`93dac78c93a7f1fd66e2022edeb089233b1dc45a`.
+All craft-libs dependencies, including the proof facade, use
+`476e89cae7da3095924a405860d376087ea8b6b2`; law-ui reaches craft-libs only through the `craft`
+facade (its pickers), at the workspace's pin.
 
 LawCraft-owned **new** modules (not WordCraft files; they do not appear in
 `--diff-filter=M`) hold the bulk: `crates/engine/src/{hooks,lint,update,tests_law,tests_hooks,
@@ -40,7 +41,7 @@ ribbon_addins,file_access_automation,io_open}.rs`, `session/modules.rs`,
 | `packaging/macos/package.sh` | `LawCraft.app` and `lawcraft-*` file names | WordCraft's version, renamed by `.github/sync/known_fixes.py` |
 | `packaging/linux/nfpm.yaml` | `com.charitonmedia.lawcraft.*` and `doc/lawcraft` paths (match `package.sh` staging) | WordCraft's version, renamed by `known_fixes.py` |
 | `.github/workflows/windows-arm64.yml` | Install folder `LawCraft`, `lawcraft.exe`, `lawcraft-cli.exe` | WordCraft's version, renamed by `known_fixes.py` |
-| `.github/workflows/packaging-lint.yml` | WordCraft's installer-policy job checks WordCraft's MSI only | WordCraft's version, limited to WordCraft's repository by `known_fixes.py` |
+| `.github/workflows/packaging-lint.yml` | WordCraft's installer-policy job checks WordCraft's MSI only; its Nightly source-contract job checks WordCraft's Nightly pipeline (app id, icons, signing), which runs only in WordCraft's repository | WordCraft's version, limited to WordCraft's repository by `known_fixes.py` |
 | `.github/workflows/release.yml` | LawCraft publishes its own releases (`build-release.yml`, its own permissions and schedule) | LawCraft's version |
 | `docs/architecture.md` | The `law`, `law-ui`, `law-docx`, and `proof` rows in the crate table | WordCraft's version; LawCraft rows added by `known_fixes.py` / hand |
 | `docs/file-format-parity.md` | LawCraft opens PDFs as editable copies | WordCraft's version with LawCraft's PDF open row, by `known_fixes.py` |
@@ -58,7 +59,8 @@ ribbon_addins,file_access_automation,io_open}.rs`, `session/modules.rs`,
 
 ### Workspace and tooling
 
-`Cargo.toml` (law / law-ui / law-docx / proof path deps), `xtask/src/layers.rs` (layer table),
+`Cargo.toml` (law / law-ui / law-docx / proof path deps), `xtask/src/layers.rs` (layer table), `xtask/src/main.rs` (`law` joins the WASM test
+exclusions: its `proptest` dev-dependency does not build for wasm32),
 `.gitignore`, `.github/sync/sync.sh`, `.github/sync/known_fixes.py`,
 `.github/sync/check_sync_list.py`, `.github/workflows/sync.yml`,
 `.github/workflows/build-release.yml`, `.github/workflows/sonarcloud.yml`,
@@ -107,14 +109,16 @@ re-exports). Implementation lives in LawCraft-owned `import.rs`, `extract.rs`,
 `crates/ui-egui/src/control/handler.rs` (`invoke_automation`),
 `crates/ui-egui/src/file_dialogs.rs`, `crates/ui-egui/src/i18n.rs` (rebrand helpers),
 
-`crates/ui-egui/src/options.rs` (File › Options › Add-ins),
-`crates/ui-egui/src/window_ui.rs`.
+`crates/ui-egui/src/options.rs` (File › Options › Add-ins and each add-in's page, as custom pages
+of the preferences page), `crates/ui-egui/src/prefs.rs` (`update_prefs` in the saved settings),
+`crates/ui-egui/src/os_window.rs` (LawCraft's app id), `crates/ui-egui/src/window_ui.rs`.
 
 ### Apps / CLI
 
 `apps/wordcraft/Cargo.toml`, `apps/wordcraft-cli/Cargo.toml`,
 `apps/wordcraft-cli/src/main.rs` (mods + thin `with_law` / update dispatch; bulk in
-`law_cli.rs`, `session_boot.rs`, `update_check.rs`).
+`law_cli.rs`, `session_boot.rs`, `update_check.rs`), `apps/wordcraft-cli/src/tests.rs` (the
+`update` subcommand's row in the agent-reach table).
 
 ### Docs LawCraft adds or extends
 
@@ -156,7 +160,6 @@ LawCraft-owned additions are described separately above. The code-file count inc
 | Modified | `.github/workflows/release.yml` |
 | Deleted | `.github/workflows/sonarcloud.yml` |
 | Modified | `.github/workflows/windows-arm64.yml` |
-| Modified | `.gitignore` |
 | Modified | `ATTRIBUTION.md` |
 | Modified | `Cargo.lock` |
 | Modified | `Cargo.toml` |
@@ -165,6 +168,7 @@ LawCraft-owned additions are described separately above. The code-file count inc
 | Modified | `ROADMAP.md` |
 | Modified | `apps/wordcraft-cli/Cargo.toml` |
 | Modified | `apps/wordcraft-cli/src/main.rs` |
+| Modified | `apps/wordcraft-cli/src/tests.rs` |
 | Modified | `apps/wordcraft/Cargo.toml` |
 | Modified | `apps/wordcraft/src/default_apps.rs` |
 | Modified | `apps/wordcraft/src/main.rs` |
@@ -217,6 +221,8 @@ LawCraft-owned additions are described separately above. The code-file count inc
 | Modified | `crates/ui-egui/src/i18n.rs` |
 | Modified | `crates/ui-egui/src/lib.rs` |
 | Modified | `crates/ui-egui/src/options.rs` |
+| Modified | `crates/ui-egui/src/os_window.rs` |
+| Modified | `crates/ui-egui/src/prefs.rs` |
 | Modified | `crates/ui-egui/src/window_ui.rs` |
 | Modified | `docs/architecture.md` |
 | Modified | `docs/file-format-parity.md` |
@@ -233,6 +239,28 @@ LawCraft-owned additions are described separately above. The code-file count inc
 | Modified | `packaging/windows/sign.ps1` |
 | Modified | `packaging/windows/wordcraft.wxs` |
 | Modified | `xtask/src/layers.rs` |
+| Modified | `xtask/src/main.rs` |
+
+## v0.20.2 merge rules
+
+WordCraft v0.20.0 brought its interface port (the craft framework: app shell, preferences page,
+dialog host, host file service, close guard). Take WordCraft's file, then put LawCraft's hooks
+back where the new code keeps the same job:
+
+- Options: `addins` and `addin:<id>` are custom pages of the preferences page
+  (`OptionsModel::custom_page`); an add-in page draws in egui, so a measuring run draws it under
+  its own ids, invisible (`addin_body`). Leaving an add-in page still asks it to save.
+- File page: Check for updates under About; `update::bar` draws over the page (the shell's top
+  slots are not drawn under a page); elsewhere it is the `lawcraftUpdate` top slot.
+- Close: Save Changes is the close guard (`begin_closing`); the update check it holds back runs
+  in `finish_closing`, and Don't Save approves the revision in `discard_for_guard`.
+- Files: add-ins keep `FileDialogRequest`, turned into a `PickRequest` for the host file service.
+- Desktop: `install_addin` before `with_settings`, `ensure_module_on` after it; the update quit
+  gates in `App::logic_pass`. The window name and app id come from `os_window`, rebranded with
+  `i18n::rebrand`.
+- law-ui reaches craft-libs through the `craft` facade only (pickers are `craft::ui::pickers::Select`).
+- The appendix's TOC title (WordCraft's TOC Heading, on Heading 1's theme font) takes the
+  contents section's typeface, so it passes the profile's typeface check.
 
 ## v0.19.1 merge rules
 
@@ -263,9 +291,30 @@ Layers checked 22 crates with no violations; WASM checked 17 crates. Real CLI MC
 smokes exercised all-tool discovery, legal command/resource access and an appendix
 prefix save/open/resave round trip; the merged Options screen was inspected headlessly.
 
+## v0.20.2 validation
+
+The 2026-12-07 merge ran the `cargo xtask ci` steps with Rust 1.99.1, language data from
+`217f4130d7d3dbb21a160f23f6b0021918906cc0` and no `CRAFT_FONTS_DIR`, in a sandbox that runs
+as root. Formatting, clippy (`-D warnings`), `i18n-report`, `language`, `assets`, `layers`
+(no violations), `wasm` (18 crates, 10 test crates) and `cargo test --workspace --doc` passed.
+nextest with `--no-fail-fast`: 7,113 run, 7,102 passed, 11 failed, 5 skipped. All 11 come
+from the environment, not the merge:
+
+- 8 `wordcraft-law-ui::law_settings` tests make a settings file read-only to force a save
+  failure; root writes it anyway. All 26 `law_settings` tests pass as a non-root user.
+- `wordcraft-ui-egui::options::tests::folder_settings_have_apply_and_clear` needs an Arabic
+  font, which CI gets from craft-fonts.
+- `wordcraft-pdf::tests::mixed_rtl_ltr_text_extracts_correctly` fails the same way on
+  unmodified WordCraft in this sandbox.
+- `wordcraft-cli::it reproducible_pdf::a_pinned_epoch_dates_the_file_and_not_the_edits_in_it`
+  depends on the sandbox's time zone.
+
+CI with craft-fonts is the gate of record for these.
+
 ## Revision history
 
 | Date | Change |
 |---|---|
+| 2026-12-07 | Merge WordCraft v0.20.2 (interface port): add-in pages, updater bar, close guard and file picks moved onto the craft framework; law-ui on the `craft` facade; 44-file inventory. |
 | 2026-11-28 | Merge WordCraft v0.19.1; shared MCP core, refreshed craft-proof facade and exact 41-file code inventory; version 1.1.1. |
 | 2026-11-17 | v0.18.1 Pass 3: session-scoped proofing module and thin LawCraft hooks. |
