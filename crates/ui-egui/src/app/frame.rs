@@ -128,7 +128,11 @@ impl WordApp {
             // As tall as the bar: a failure's line under the message puts Install below the first line, and a slot of
             // the default size (one options bar high) clips it, so a press on it reached nothing.
             // LawCraft's update notice and restart banner, in every view (#15).
-            .top(Slot::new("lawcraftUpdate").size(SlotSize::Content), |_| None, |ui, _cx, app: &mut WordApp| update::bar(app, ui))
+            .top(
+                Slot::new("lawcraftUpdate").size(SlotSize::Content).visible(update::bar_shown(self)),
+                |_| None,
+                |ui, _cx, app: &mut WordApp| update::bar(app, ui),
+            )
             .top(Slot::new("languagePack").size(SlotSize::Content).visible(language_packs::bar_offer(self)), |_| None, language_packs::pack_bar)
             .status(true, WordApp::status_bar_slot_version, chrome::status_bar::show)
             .body(|ui, _cx, app: &mut WordApp| {

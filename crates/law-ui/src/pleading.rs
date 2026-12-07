@@ -500,7 +500,7 @@ fn form_ui(ui: &mut Ui, form: &mut PleadingForm) {
         }
         field(ui, "Title", &mut form.title, true);
         if !form.courts.is_empty() {
-            ui.label("Saved court");
+            crate::caption(ui, "Saved court");
             let entries: Vec<Entry<usize>> =
                 form.courts.iter().enumerate().map(|(i, c)| Entry::new(i, c["name"].as_str().unwrap_or("").to_string())).collect();
             let pick = ui

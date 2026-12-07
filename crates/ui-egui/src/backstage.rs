@@ -169,6 +169,12 @@ struct MenuChoice {
 /// document only the Home, New, Open and Options pages work. Back and Escape close it.
 pub(crate) fn show(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
     let ctx = ui.ctx().clone();
+    // LawCraft: the update notice and restart banner render over the File page too: a check started from File ›
+    // Check for updates must show its answer here, and an install that finished while File is open still gets its OK
+    // button before the app quits to restart (#15 review). The shell's top slots are not drawn under a page.
+    if !craft::ui::runtime::measure::active(&ctx) {
+        crate::update::bar(app, ui);
+    }
     // No document open (#1129): only the pages that open or create one, and Options.
     let has_document = app.has_document();
     if !has_document && !works_without_document(&app.ui.backstage_page) {

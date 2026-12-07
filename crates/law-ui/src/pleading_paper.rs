@@ -75,7 +75,7 @@ pub fn editor(app: &mut Ctx<'_>, ui: &mut Ui, profile_id: &str, doc_key: &str, d
         for (key, label, options) in
             [("leftRule", "Left rule:", &["double", "single", "none"][..]), ("rightRule", "Right rule:", &["single", "none"][..])]
         {
-            ui.label(label);
+            crate::caption(ui, label);
             let cur = b[key].as_str().unwrap_or(options[0]).to_string();
             let entries: Vec<Entry<String>> = options.iter().map(|o| Entry::new((*o).to_string(), (*o).to_string())).collect();
             let pick = ui

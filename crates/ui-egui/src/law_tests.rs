@@ -16,33 +16,48 @@ fn comment_harness() -> (egui_kittest::Harness<'static, WordApp>, u32) {
     a.run("select.text", json!({"text": "text"})).unwrap();
     let id = a.run("review.newComment", json!({"text": "Original"})).unwrap()["id"].as_u64().unwrap() as u32;
     a.run("view.commentsPane", json!({"value": false})).unwrap();
-    let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_eframe(|_| a);
+    let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(0.08).build_ui_state(
+        |ui, app: &mut WordApp| {
+            let ctx = ui.ctx().clone();
+            app.logic(&ctx);
+            app.ui(ui);
+        },
+        a,
+    );
     for _ in 0..6 {
-        h.step();
+        crate::test_harness::frame(&mut h);
     }
     (h, id)
 }
 
-fn click_balloon(h: &mut egui_kittest::Harness<'static, WordApp>, id: u32) {
-    crate::canvas::deselect_balloon(h.state_mut());
-    for _ in 0..2 {
-        h.step();
+/// A primary click at `at` (press and release a frame apart).
+fn click_at(h: &mut egui_kittest::Harness<'static, WordApp>, at: egui::Pos2) {
+    for pressed in [true, false] {
+        h.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() });
+        crate::test_harness::frame(h);
     }
+}
+
+/// Opens comment `id`'s message for editing, as a person does: a click selects the card, a double
+/// click (after egui's double-click delay has passed since the first) opens its edit field.
+fn click_balloon(h: &mut egui_kittest::Harness<'static, WordApp>, id: u32) {
     let card = h.state().canvas.balloon_rects.iter().find(|(i, _)| *i == id).map(|(_, r)| *r).expect("the comment has a balloon");
     let at = card.left_top() + egui::vec2(30.0, 8.0);
-    h.event(egui::Event::PointerMoved(at));
-    h.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() });
-    h.step();
-    h.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() });
-    for _ in 0..3 {
-        h.step();
-    }
+    click_at(h, at);
     assert_eq!(h.state().canvas.selected_balloon(), Some(id), "the click selected the balloon");
+    let delay = h.ctx.options(|o| o.input_options.max_double_click_delay);
+    for _ in 0..((delay / 0.08).ceil() as usize + 1) {
+        crate::test_harness::frame(h);
+    }
+    click_at(h, at);
+    click_at(h, at);
+    crate::test_harness::frame(h);
+    assert!(h.state().canvas.comments.editing.is_some(), "a double click on the card opens its edit");
 }
 
 fn type_in(h: &mut egui_kittest::Harness<'static, WordApp>, text: &str) {
     h.event(egui::Event::Text(text.into()));
-    h.step();
+    crate::test_harness::frame(h);
 }
 
 /// A module's command that opens a new document in place of this one asks to save unsaved

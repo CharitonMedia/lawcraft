@@ -645,7 +645,7 @@ fn checks_editor(app: &mut Ctx<'_>, ui: &mut Ui, profile_id: &str, doc_key: &str
         let kind = ch["kind"].as_str().unwrap_or("");
         ui.group(|ui| {
             ui.horizontal(|ui| {
-                ui.label("Kind:");
+                crate::caption(ui, "Kind:");
                 let mut selected_kind = kind.to_string();
                 let entries: Vec<Entry<String>> = CHECK_KINDS.iter().map(|k| Entry::new((*k).to_string(), (*k).to_string())).collect();
                 let picked = ui

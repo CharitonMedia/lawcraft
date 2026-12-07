@@ -34,6 +34,9 @@ pub struct UpdateCheck {
     /// person agreed to lose. The update may install and quit over it; any later edit is a new
     /// revision and gets the usual prompt.
     pub discard_approved: Option<u64>,
+    /// LawCraft's updater has taken over from WordCraft's ([`take_over_wordcraft_updates`]): WordCraft's Check for
+    /// Updates commands run LawCraft's check. An app that never handed over (WordCraft's own tests) keeps WordCraft's.
+    took_over: bool,
 }
 
 impl UpdateCheck {
@@ -127,6 +130,7 @@ pub fn poll(app: &mut WordApp, ctx: &egui::Context) {
 /// LawCraft updates itself with this module, not with WordCraft's own updater (`updates_ui`, on
 /// craft-update): WordCraft's startup check stays off. The host calls this once at start-up.
 pub fn take_over_wordcraft_updates(app: &mut WordApp) {
+    app.update.took_over = true;
     // The web build has no desktop updater of either kind.
     #[cfg(not(target_arch = "wasm32"))]
     app.set_startup_update_check(false);
@@ -137,7 +141,7 @@ pub fn take_over_wordcraft_updates(app: &mut WordApp) {
 /// WordCraft's Check for Updates commands (`ui.checkForUpdates`, the ribbon's Help button, and
 /// `help.checkForUpdates`) run LawCraft's own check instead. `None` for any other command.
 pub(crate) fn wordcraft_command(app: &mut WordApp, id: &str) -> Option<Result<Value, String>> {
-    if !matches!(id, "ui.checkForUpdates" | "help.checkForUpdates") {
+    if !app.update.took_over || !matches!(id, "ui.checkForUpdates" | "help.checkForUpdates") {
         return None;
     }
     manual_check(app);
@@ -490,7 +494,7 @@ pub(crate) fn reboot_bar(app: &mut WordApp, ui: &mut Ui) {
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing = vec2(8.0, 4.0);
                 let text = tl!("WordCraft was updated. Restart the computer to finish the update.");
-                ui.label(egui::RichText::new(text).font(TypeRung::Control.medium()).color(t.text));
+                ui.label(egui::RichText::new(text).font(crate::theme::regular(TypeRung::Control.size())).strong().color(t.text));
                 if ui.button(tl!("OK")).clicked() {
                     acknowledged = true;
                 }
@@ -518,7 +522,7 @@ fn message_bar(app: &mut WordApp, ui: &mut Ui) {
         .show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing = vec2(8.0, 4.0);
-                ui.label(egui::RichText::new(&message).font(TypeRung::Control.medium()).color(t.text));
+                ui.label(egui::RichText::new(&message).font(crate::theme::regular(TypeRung::Control.size())).strong().color(t.text));
                 if ui.button(tl!("OK")).clicked() {
                     dismissed = true;
                 }
@@ -527,6 +531,11 @@ fn message_bar(app: &mut WordApp, ui: &mut Ui) {
     if dismissed {
         app.update.message = None;
     }
+}
+
+/// Whether [`bar`] draws anything: the restart notice, the answer line (over the File page) or a release notice.
+pub fn bar_shown(app: &WordApp) -> bool {
+    app.update.reboot_notice || app.update.notice.is_some() || (app.ui.backstage && app.update.message.is_some())
 }
 
 /// Draw the update bars: the restart notice, the answer line and the release notice.
@@ -544,7 +553,7 @@ pub fn bar(app: &mut WordApp, ui: &mut Ui) {
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing = vec2(8.0, 4.0);
                     let text = crate::i18n::fmt(tl!("WordCraft {version} is available."), &[("version", &notice.version)]);
-                    ui.label(egui::RichText::new(text).font(TypeRung::Control.medium()).color(t.text));
+                    ui.label(egui::RichText::new(text).font(crate::theme::regular(TypeRung::Control.size())).strong().color(t.text));
                     if (notice.one_click || notice.verified_update) && !notice.external_updater {
                         if ui.button(tl!("Update")).clicked() {
                             if app.update.unsaved_blocks(&app.session) {

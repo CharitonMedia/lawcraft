@@ -14,12 +14,13 @@ has to pass before anything is pushed. **By hand** means the sync stops, opens t
 WordCraft sync needs attention" issue and assigns it; the fix is to take WordCraft's version and
 add LawCraft's lines back where WordCraft now keeps that code.
 
-Last checked against WordCraft `v0.19.1` (`5d658dc033f3139926839bffd6ae0eef558c210c`), 2026-11-28.
-LawCraft version: **1.1.1**. **41** modified WordCraft files under `crates/` and `apps/`
+Last checked against WordCraft `v0.20.2` (`683cf4f8c`, the first release after WordCraft's interface port), 2026-12-07.
+LawCraft version: **1.1.1**. **43** modified WordCraft files under `crates/` and `apps/`
 (the limit is fewer than 45). New LawCraft-owned files are excluded from that count.
 The obsolete `crates/metafile` is removed: LawCraft has no users; upstream now uses `craft-metafile`.
-All craft-libs dependencies, including the proof facade and law-ui, use
-`93dac78c93a7f1fd66e2022edeb089233b1dc45a`.
+All craft-libs dependencies, including the proof facade, use
+`476e89cae7da3095924a405860d376087ea8b6b2`; law-ui reaches craft-libs only through the `craft`
+facade (its pickers), at the workspace's pin.
 
 LawCraft-owned **new** modules (not WordCraft files; they do not appear in
 `--diff-filter=M`) hold the bulk: `crates/engine/src/{hooks,lint,update,tests_law,tests_hooks,
@@ -107,8 +108,9 @@ re-exports). Implementation lives in LawCraft-owned `import.rs`, `extract.rs`,
 `crates/ui-egui/src/control/handler.rs` (`invoke_automation`),
 `crates/ui-egui/src/file_dialogs.rs`, `crates/ui-egui/src/i18n.rs` (rebrand helpers),
 
-`crates/ui-egui/src/options.rs` (File › Options › Add-ins),
-`crates/ui-egui/src/window_ui.rs`.
+`crates/ui-egui/src/options.rs` (File › Options › Add-ins and each add-in's page, as custom pages
+of the preferences page), `crates/ui-egui/src/prefs.rs` (`update_prefs` in the saved settings),
+`crates/ui-egui/src/os_window.rs` (LawCraft's app id), `crates/ui-egui/src/window_ui.rs`.
 
 ### Apps / CLI
 
@@ -156,7 +158,6 @@ LawCraft-owned additions are described separately above. The code-file count inc
 | Modified | `.github/workflows/release.yml` |
 | Deleted | `.github/workflows/sonarcloud.yml` |
 | Modified | `.github/workflows/windows-arm64.yml` |
-| Modified | `.gitignore` |
 | Modified | `ATTRIBUTION.md` |
 | Modified | `Cargo.lock` |
 | Modified | `Cargo.toml` |
@@ -217,6 +218,8 @@ LawCraft-owned additions are described separately above. The code-file count inc
 | Modified | `crates/ui-egui/src/i18n.rs` |
 | Modified | `crates/ui-egui/src/lib.rs` |
 | Modified | `crates/ui-egui/src/options.rs` |
+| Modified | `crates/ui-egui/src/os_window.rs` |
+| Modified | `crates/ui-egui/src/prefs.rs` |
 | Modified | `crates/ui-egui/src/window_ui.rs` |
 | Modified | `docs/architecture.md` |
 | Modified | `docs/file-format-parity.md` |
@@ -233,6 +236,27 @@ LawCraft-owned additions are described separately above. The code-file count inc
 | Modified | `packaging/windows/sign.ps1` |
 | Modified | `packaging/windows/wordcraft.wxs` |
 | Modified | `xtask/src/layers.rs` |
+
+## v0.20.2 merge rules
+
+WordCraft v0.20.0 brought its interface port (the craft framework: app shell, preferences page,
+dialog host, host file service, close guard). Take WordCraft's file, then put LawCraft's hooks
+back where the new code keeps the same job:
+
+- Options: `addins` and `addin:<id>` are custom pages of the preferences page
+  (`OptionsModel::custom_page`); an add-in page draws in egui, so a measuring run draws it under
+  its own ids, invisible (`addin_body`). Leaving an add-in page still asks it to save.
+- File page: Check for updates under About; `update::bar` draws over the page (the shell's top
+  slots are not drawn under a page); elsewhere it is the `lawcraftUpdate` top slot.
+- Close: Save Changes is the close guard (`begin_closing`); the update check it holds back runs
+  in `finish_closing`, and Don't Save approves the revision in `discard_for_guard`.
+- Files: add-ins keep `FileDialogRequest`, turned into a `PickRequest` for the host file service.
+- Desktop: `install_addin` before `with_settings`, `ensure_module_on` after it; the update quit
+  gates in `App::logic_pass`. The window name and app id come from `os_window`, rebranded with
+  `i18n::rebrand`.
+- law-ui reaches craft-libs through the `craft` facade only (pickers are `craft::ui::pickers::Select`).
+- The appendix's TOC title (WordCraft's TOC Heading, on Heading 1's theme font) takes the
+  contents section's typeface, so it passes the profile's typeface check.
 
 ## v0.19.1 merge rules
 
