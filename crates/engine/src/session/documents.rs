@@ -403,6 +403,7 @@ impl Session {
         let mut d = self.others.swap_remove(at);
         self.swap_doc(&mut d);
         self.others.push(d);
+        self.reload_export_checks();
         Ok(())
     }
 
@@ -481,6 +482,7 @@ impl Session {
         self.order.push(id);
         self.swap_doc(&mut d);
         self.others.push(d);
+        self.reload_export_checks();
         self.stop_reading_elsewhere();
         id
     }
@@ -555,6 +557,7 @@ impl Session {
                 self.order = vec![fresh.document_id];
                 self.swap_doc(&mut fresh);
                 self.forget_recovery_copy(&fresh);
+                self.reload_export_checks();
             }
         }
         self.stop_reading_elsewhere();
