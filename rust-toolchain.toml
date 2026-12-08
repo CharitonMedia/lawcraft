@@ -2,4 +2,3 @@
 # WordCraft code LawCraft does not edit. Togavsu builds this branch with the same Rust.
 [toolchain]
 channel = "1.99.1"
-components = ["rustfmt", "clippy"]
