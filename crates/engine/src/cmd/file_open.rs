@@ -5,26 +5,32 @@
 use serde_json::{Value, json};
 use wordcraft_doc::Document;
 
-use super::file::normal_document;
 use crate::io::{ExportOptions, OpenedDocument};
 use crate::{CmdError, CmdResult, Session, p};
 
 /// Open `path` (or base64 `data`) through the report APIs so a PDF yields an editable import summary.
-pub(super) fn open_reported(s: &Session, path: &str, v: &Value) -> Result<OpenedDocument, CmdError> {
+pub(super) fn open_reported(s: &mut Session, path: &str, v: &Value) -> Result<OpenedDocument, CmdError> {
     let password = p::str(v, "password");
     // An empty file opens as a new blank document that saves back to it (#1384). PDF opens go
     // through the report APIs so LawCraft can import a reflowed editable copy.
-    if let Some(data) = p::str(v, "data") {
+    let mut opened = if let Some(data) = p::str(v, "data") {
         let bytes = super::insert::base64_decode(data).ok_or_else(|| CmdError::Params("bad base64".into()))?;
         if bytes.is_empty() {
-            return Ok(OpenedDocument { doc: normal_document(s), encrypted: false, pdf: None });
+            OpenedDocument { doc: s.normal_document(), encrypted: false, pdf: None }
+        } else {
+            crate::io::open_bytes_report_in(path, &bytes, password, &s.region()).map_err(CmdError::Failed)?
         }
-        return crate::io::open_bytes_report_in(path, &bytes, password, &s.region()).map_err(CmdError::Failed);
+    } else if crate::io::is_empty_file(std::path::Path::new(path)) {
+        OpenedDocument { doc: s.normal_document(), encrypted: false, pdf: None }
+    } else {
+        crate::io::open_path_report_in(std::path::Path::new(path), password, &s.region()).map_err(CmdError::Failed)?
+    };
+    let ext = std::path::Path::new(path).extension().and_then(std::ffi::OsStr::to_str).unwrap_or("").to_ascii_lowercase();
+    // Plain text and Markdown carry no formatting of their own: they take the Normal template (#4237).
+    if matches!(ext.as_str(), "txt" | "text" | "md" | "markdown") {
+        s.apply_normal_to_import(&mut opened.doc);
     }
-    if crate::io::is_empty_file(std::path::Path::new(path)) {
-        return Ok(OpenedDocument { doc: normal_document(s), encrypted: false, pdf: None });
-    }
-    crate::io::open_path_report_in(std::path::Path::new(path), password, &s.region()).map_err(CmdError::Failed)
+    Ok(opened)
 }
 
 /// Apply editing-language defaults for plain text / Markdown after a reported open.

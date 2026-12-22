@@ -14,12 +14,12 @@ has to pass before anything is pushed. **By hand** means the sync stops, opens t
 WordCraft sync needs attention" issue and assigns it; the fix is to take WordCraft's version and
 add LawCraft's lines back where WordCraft now keeps that code.
 
-Last checked against WordCraft `v0.20.2` (`683cf4f8c`, the first release after WordCraft's interface port), 2026-12-07.
-LawCraft version: **1.1.1**. **44** modified WordCraft files under `crates/` and `apps/`
+Last checked against WordCraft `v0.21.0` (`261c6192c03d90fe6de6ca2ccd4beae37f865159`), 2026-12-22.
+LawCraft version: **1.1.3**. **44** modified WordCraft files under `crates/` and `apps/`
 (the limit is fewer than 45). New LawCraft-owned files are excluded from that count.
 The obsolete `crates/metafile` is removed: LawCraft has no users; upstream now uses `craft-metafile`.
 All craft-libs dependencies, including the proof facade, use
-`476e89cae7da3095924a405860d376087ea8b6b2`; law-ui reaches craft-libs only through the `craft`
+`21804e1e7e523b7d17d6ad6b80d401eee3e14320`; law-ui reaches craft-libs only through the `craft`
 facade (its pickers), at the workspace's pin.
 
 LawCraft-owned **new** modules (not WordCraft files; they do not appear in
@@ -241,6 +241,40 @@ LawCraft-owned additions are described separately above. The code-file count inc
 | Modified | `xtask/src/layers.rs` |
 | Modified | `xtask/src/main.rs` |
 
+## v0.21.0 merge rules
+
+WordCraft v0.21.0 added the Normal template paths (`Session::normal_document`), metric font notices
+in CLI convert/save, the `defaultFileLocation` option, comment focus cleanup, and split the file
+panels into `file_panel_queue`. Take WordCraft's file, then restore LawCraft's hooks where the new
+code keeps the same job:
+
+- Workspace: keep the `law`, `law-docx`, `law-ui` and `proof` path crates. Every craft-libs
+  dependency, including `crates/proof/Cargo.toml` and `crates/law-ui`'s `craft` facade, uses
+  v0.21.0's rev `21804e1e7e523b7d17d6ad6b80d401eee3e14320`; keep WordCraft's egui fork pins.
+- Engine: keep `cmd.rs`'s `core_wraps`, `file_open` and `update` modules and `defaults` module;
+  `cmd/file.rs` opens through `file_open::finish_open`, exports add active-document findings, and
+  saves return `findings` and `rewritten` alongside v0.21.0's result fields; `cmd/file_open.rs`
+  uses `Session::normal_document` (the old free function moved in v0.21.0); `cmd/options.rs`
+  documents and accepts v0.21.0's panes and params including `defaultFileLocation`, plus `addins`,
+  `addin:<id>` and `modules`; the hooks in `hooks.rs`, `session/modules.rs`, `io.rs`, `toc.rs` and
+  `autoformat.rs` stay at the v0.21.0 call sites.
+- CLI: keep `run_convert`'s `report_if_ok` before saving and v0.21.0's metric notices for PNG/PDF;
+  keep the LawCraft CLI modules (`law_cli`, `session_boot`, `update_check`), `with_law`, module
+  startup and the `update` subcommand.
+- Desktop app: keep `pump_file_panels` and v0.21.0's dialog window queue; in `logic_pass` keep
+  `update::handle_quit` and the `worker_busy` close gate; at startup keep
+  `update_check::install_addin` before `with_settings`, `ensure_module_on` after it and
+  `update_check::wire` before the normal-document startup path; keep `LawCraft` names, id, crash
+  name and legal add-in/updater hooks; WordCraft's updater stays off.
+- UI: `app/commands.rs` keeps `replaces_document`, `before_user_run`, `decorate_run`, `execute`
+  interception and update command hooks alongside v0.21.0's empty-comment focus cleanup;
+  `ui-egui/src/lib.rs` keeps LawCraft's `addins`, `pdf_import_report`, `addins_out`, `addin_picks`
+  and updater fields alongside `file_panel_queue`; the add-in/PDF/updater hooks in the other UI
+  inventory files stay wired.
+- Docs and packaging: keep LawCraft's `ROADMAP.md` and `docs/gaps.md` sync notes alongside
+  v0.21.0's content, LawCraft's `release.yml` and `rust-toolchain.toml`; never restore translation
+  catalogs, `.github/dependabot.yml` or `sonarcloud.yml`.
+
 ## v0.20.2 merge rules
 
 WordCraft v0.20.0 brought its interface port (the craft framework: app shell, preferences page,
@@ -311,10 +345,28 @@ from the environment, not the merge:
 
 CI with craft-fonts is the gate of record for these.
 
+## v0.21.0 validation
+
+The 2026-12-22 merge ran the `cargo xtask ci` steps with Rust 1.99.1, language data from
+craft-i18n, `CRAFT_FONTS_DIR` at craft-fonts, as a non-root user. Two merge fixes were made along
+the way: `cmd/file_open.rs`'s reported-open path now applies the Normal template to plain-text and Markdown imports, as v0.21.0's `read_document`
+does (#4237), and the add-in module toggles in `cmd/options.rs` moved into an `apply_modules`
+helper so clippy's cognitive-complexity limit (30) passes without an `allow`.
+
+Formatting, clippy (`-D warnings`), `i18n-report`, `language`, `assets` (415 files attributed),
+`layers` (23 crates, no violations), `wasm` (18 crates, 10 test crates) and
+`cargo test --workspace --doc` passed. nextest with `--no-fail-fast`: 7,363 run, 7,362 passed,
+1 failed, 8 skipped. The failure also reproduces on unmodified WordCraft v0.21.0:
+
+- `wordcraft-ui-egui::previews::tests::symbol_thumbnails_read_in_the_strips_real_tiles` fails
+  (`is a speck: 7.5 pt wide in a 24 pt tile`) fails the same way on unmodified WordCraft v0.21.0
+  (`261c6192c`) in a clean v0.21.0 worktree in this environment.
+
 ## Revision history
 
 | Date | Change |
 |---|---|
+| 2026-12-22 | Merge WordCraft v0.21.0; Normal template paths, metric font notices, file panel queue and default file location kept alongside LawCraft save/export findings, add-in pages, PDF import, updater and proofing hooks; craft-libs 21804e1e; 44-file inventory; version 1.1.3. |
 | 2026-12-07 | Merge WordCraft v0.20.2 (interface port): add-in pages, updater bar, close guard and file picks moved onto the craft framework; law-ui on the `craft` facade; 44-file inventory. |
 | 2026-11-28 | Merge WordCraft v0.19.1; shared MCP core, refreshed craft-proof facade and exact 41-file code inventory; version 1.1.1. |
 | 2026-11-17 | v0.18.1 Pass 3: session-scoped proofing module and thin LawCraft hooks. |
