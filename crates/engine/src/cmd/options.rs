@@ -80,7 +80,6 @@ fn words_param(v: &Value, k: &str) -> Result<Vec<String>, CmdError> {
     Ok(out)
 }
 
-/// Open File › Options (or change settings programmatically via `file.options`).
 /// The `modules` param: each add-in id and whether it is to be on (none when absent).
 fn modules_param(v: &Value) -> Result<Vec<(String, bool)>, CmdError> {
     let mut module_values = Vec::new();
@@ -100,6 +99,17 @@ fn modules_param(v: &Value) -> Result<Vec<(String, bool)>, CmdError> {
     Ok(module_values)
 }
 
+fn apply_modules(s: &mut Session, module_values: Vec<(String, bool)>) {
+    for (id, on) in module_values {
+        if on {
+            s.prefs.modules.insert(id, true);
+        } else {
+            s.prefs.modules.remove(&id);
+        }
+    }
+}
+
+/// Open File › Options (or change settings programmatically via `file.options`).
 fn options(s: &mut Session, v: &Value) -> CmdResult {
     let pane = match p::str(v, "pane") {
         Some(name) if PANES.contains(&name) || name.strip_prefix("addin:").is_some_and(|id| !id.is_empty()) => name,
@@ -255,13 +265,7 @@ fn options(s: &mut Session, v: &Value) -> CmdResult {
     if !add.is_empty() || !remove.is_empty() {
         s.persist_user_dictionary(&remove);
     }
-    for (id, on) in module_values {
-        if on {
-            s.prefs.modules.insert(id, true);
-        } else {
-            s.prefs.modules.remove(&id);
-        }
-    }
+    apply_modules(s, module_values);
     if setting {
         // Marks, hidden text and proofing change what is laid out.
         s.relayout();
