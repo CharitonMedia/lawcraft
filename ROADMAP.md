@@ -1,6 +1,6 @@
 # WordCraft roadmap
 
-> **LawCraft sync reviewed and updated:** 2026-11-28 · WordCraft v0.19.1 merged for LawCraft 1.1.1; shared MCP and proofing integration retained. No new Word-parity claim. See `docs/lawcraft-sync.md`.
+> **LawCraft sync reviewed and updated:** 2026-12-22 · WordCraft v0.21.0 merged for LawCraft 1.1.3; shared MCP and proofing integration retained. No new Word-parity claim. See `docs/lawcraft-sync.md`.
 
 > **Equation nesting update:** 2026-10-28 · New equation edits refuse excessive structure nesting before it can produce an unreadable or truncated save (#3618). Empty arguments, native matrix/list containers and enclosing table cells count toward the budget. Refusal preserves the document, caret and history. Existing deeper trees can be made shallower; table/content-control reader limits and equation grammar remain separate.
 
@@ -167,6 +167,7 @@ Ranked, to beta (detail and remaining milestones in [docs/roadmap.md](docs/roadm
 
 ## Progress log
 
+- 2026-12-22: LawCraft 1.1.3 merges WordCraft v0.21.0 without rewriting history; shared MCP core retains automation and legal commands, proofing uses craft-libs 21804e1e through the session-scoped facade, and Markdown exact saves coexist with PDF imports, export findings and the Normal template paths.
 - 2026-11-28: LawCraft 1.1.1 merges WordCraft v0.19.1 without rewriting history; shared MCP core retains automation and legal commands, proofing uses craft-libs 93dac78c through the session-scoped facade, and Markdown exact saves coexist with PDF imports and export findings.
 
 - 2026-11-21: Applying a linked style to part of one paragraph uses its character style on the selected text (#7259).
@@ -1024,6 +1025,7 @@ MATH glyphs that reference the same construction now share its immutable variant
 
 ## Revision history
 
+- 2026-12-22: LawCraft 1.1.3 sync with WordCraft v0.21.0; parity estimates unchanged.
 - 2026-11-28: LawCraft 1.1.1 sync with WordCraft v0.19.1; integration regression coverage added; parity estimates unchanged.
 
 > 2026-12-04 · Progress log: a document window can be maximized and taken full screen again on Windows (#8838).

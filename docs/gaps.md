@@ -1,6 +1,6 @@
 # Where WordCraft falls short of Word
 
-> **LawCraft sync reviewed and updated:** 2026-11-28 · WordCraft v0.19.1 merged for LawCraft 1.1.1; existing legal/PDF import and appendix prefix hooks retained. No ranked gap or parity estimate changed. See [sync notes](lawcraft-sync.md).
+> **LawCraft sync reviewed and updated:** 2026-12-22 · WordCraft v0.21.0 merged for LawCraft 1.1.3; existing legal/PDF import and appendix prefix hooks retained. No ranked gap or parity estimate changed. See [sync notes](lawcraft-sync.md).
 
 > **Equation preservation update:** 2026-10-28 · The equation editor refuses newly excessive nesting before save (#3618), including typed build-up and build-up on caret movement. Empty and hidden arguments count toward a reader-safe budget, with room for native matrix/list containers and enclosing table cells. Existing deeper trees can be reduced. This does not change table/content-control import limits or readiness estimates.
 
@@ -209,6 +209,7 @@ Page Setup's margin, paper-size and document-grid number boxes scroll long text 
 
 ## Revision history
 
+- 2026-12-22: LawCraft 1.1.3 sync with WordCraft v0.21.0; parity estimates unchanged.
 - 2026-11-28: LawCraft 1.1.1 sync with WordCraft v0.19.1; integration regression coverage added; parity estimates unchanged.
 
 > 2026-11-10 · Gap 1: the opt-in `cargo xtask docx-corpus` runner opens, renders, saves and reopens a local `.docx` directory and reports text and page-count differences; no corpus is checked in and no Word comparison exists, so the gap stays open and readiness is unchanged.

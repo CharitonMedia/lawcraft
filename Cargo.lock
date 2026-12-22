@@ -8653,18 +8653,19 @@ dependencies = [
 
 [[package]]
 name = "wordcraft"
-version = "0.21.0"
+version = "1.1.3"
 dependencies = [
  "craft",
  "craft-nightly",
- "craft-proof",
  "eframe",
  "egui",
+ "getrandom 0.3.4",
  "log",
  "rfd",
  "serde_json",
  "tempfile",
  "thiserror 2.0.21",
+ "ureq",
  "winit",
  "winresource",
  "winsafe",
@@ -8673,6 +8674,9 @@ dependencies = [
  "wordcraft-engine",
  "wordcraft-fonts",
  "wordcraft-geom",
+ "wordcraft-law",
+ "wordcraft-law-ui",
+ "wordcraft-proof",
  "wordcraft-ui-egui",
  "x11-dl",
  "xkbcommon-dl",
@@ -8680,16 +8684,19 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-cli"
-version = "0.21.0"
+version = "1.1.3"
 dependencies = [
  "craft-zip",
  "image",
  "serde_json",
  "sys-locale",
+ "ureq",
+ "wordcraft-control-key",
  "wordcraft-doc",
  "wordcraft-engine",
  "wordcraft-fonts",
  "wordcraft-geom",
+ "wordcraft-law",
  "wordcraft-mcp",
  "wordcraft-render",
  "wordcraft-validate",
@@ -8698,11 +8705,11 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-control-key"
-version = "0.21.0"
+version = "1.1.3"
 
 [[package]]
 name = "wordcraft-doc"
-version = "0.21.0"
+version = "1.1.3"
 dependencies = [
  "base64 0.23.1",
  "craft-codepage",
@@ -8718,7 +8725,7 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-docbin"
-version = "0.21.0"
+version = "1.1.3"
 dependencies = [
  "cfb",
  "craft-doc-binary",
@@ -8730,7 +8737,7 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-docx"
-version = "0.21.0"
+version = "1.1.3"
 dependencies = [
  "base64 0.23.1",
  "cfb",
@@ -8749,7 +8756,7 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-engine"
-version = "0.21.0"
+version = "1.1.3"
 dependencies = [
  "cfb",
  "chrono",
@@ -8758,7 +8765,6 @@ dependencies = [
  "craft-font-store",
  "craft-keymap",
  "craft-mime",
- "craft-proof",
  "craft-ssip",
  "craft-zip",
  "encoding_rs",
@@ -8772,6 +8778,7 @@ dependencies = [
  "rustix 1.1.6",
  "serde",
  "serde_json",
+ "sha2 0.11.1",
  "thiserror 2.0.21",
  "wordcraft-doc",
  "wordcraft-docbin",
@@ -8779,15 +8786,18 @@ dependencies = [
  "wordcraft-fonts",
  "wordcraft-formats",
  "wordcraft-geom",
+ "wordcraft-law-docx",
  "wordcraft-layout",
  "wordcraft-pdf",
+ "wordcraft-proof",
  "wordcraft-render",
  "zeroize",
+ "zip 3.0.0",
 ]
 
 [[package]]
 name = "wordcraft-fonts"
-version = "0.21.0"
+version = "1.1.3"
 dependencies = [
  "brotli-decompressor 5.0.3",
  "harfrust 0.15.0",
@@ -8802,7 +8812,7 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-formats"
-version = "0.21.0"
+version = "1.1.3"
 dependencies = [
  "chardetng",
  "chrono",
@@ -8832,7 +8842,7 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-geom"
-version = "0.21.0"
+version = "1.1.3"
 dependencies = [
  "craft-image-codecs",
  "craft-tiff",
@@ -8841,11 +8851,57 @@ dependencies = [
 ]
 
 [[package]]
+name = "wordcraft-law"
+version = "1.1.3"
+dependencies = [
+ "image",
+ "log",
+ "proptest",
+ "quick-xml 0.41.0",
+ "regex",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "wordcraft-control-key",
+ "wordcraft-doc",
+ "wordcraft-docx",
+ "wordcraft-engine",
+ "wordcraft-geom",
+ "wordcraft-law-docx",
+ "wordcraft-pdf",
+ "wordcraft-proof",
+ "zip 3.0.0",
+]
+
+[[package]]
+name = "wordcraft-law-docx"
+version = "1.1.3"
+dependencies = [
+ "quick-xml 0.41.0",
+ "thiserror 2.0.21",
+ "wordcraft-doc",
+ "zip 3.0.0",
+]
+
+[[package]]
+name = "wordcraft-law-ui"
+version = "1.1.3"
+dependencies = [
+ "craft",
+ "egui",
+ "egui_kittest",
+ "serde_json",
+ "wordcraft-doc",
+ "wordcraft-engine",
+ "wordcraft-law",
+ "wordcraft-ui-egui",
+]
+
+[[package]]
 name = "wordcraft-layout"
-version = "0.21.0"
+version = "1.1.3"
 dependencies = [
  "craft-metafile",
- "craft-proof",
  "image",
  "js-sys",
  "kurbo",
@@ -8858,11 +8914,12 @@ dependencies = [
  "wordcraft-doc",
  "wordcraft-fonts",
  "wordcraft-geom",
+ "wordcraft-proof",
 ]
 
 [[package]]
 name = "wordcraft-mcp"
-version = "0.21.0"
+version = "1.1.3"
 dependencies = [
  "craft",
  "craft-mcp-server",
@@ -8877,7 +8934,7 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-pdf"
-version = "0.21.0"
+version = "1.1.3"
 dependencies = [
  "chrono",
  "craft-metafile",
@@ -8897,8 +8954,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "wordcraft-proof"
+version = "0.1.0"
+dependencies = [
+ "craft-proof",
+]
+
+[[package]]
 name = "wordcraft-render"
-version = "0.21.0"
+version = "1.1.3"
 dependencies = [
  "craft-metafile",
  "image",
@@ -8912,7 +8976,7 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-ui-egui"
-version = "0.21.0"
+version = "1.1.3"
 dependencies = [
  "cfb",
  "chrono",
@@ -8946,7 +9010,7 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-validate"
-version = "0.21.0"
+version = "1.1.3"
 dependencies = [
  "craft-image-codecs",
  "craft-tiff",
@@ -8961,7 +9025,7 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-web"
-version = "0.21.0"
+version = "1.1.3"
 dependencies = [
  "craft",
  "eframe",
@@ -8981,7 +9045,7 @@ dependencies = [
 
 [[package]]
 name = "wordcraft-zotero"
-version = "0.21.0"
+version = "1.1.3"
 dependencies = [
  "log",
  "proptest",
@@ -9164,7 +9228,7 @@ checksum = "9440ea3e5aeabb0ac63af70daf835274065238cdd0cec83418f417eae38bacee"
 
 [[package]]
 name = "xtask"
-version = "0.21.0"
+version = "1.1.3"
 dependencies = [
  "serde",
  "serde_json",
