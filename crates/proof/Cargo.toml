@@ -10,4 +10,4 @@ workspace = true
 
 [dependencies]
 # Same craft-proof rev WordCraft pins as wordcraft-proof.
-craft-proof = { package = "craft-proof", git = "https://github.com/storytold/craft-libs", rev = "476e89cae7da3095924a405860d376087ea8b6b2", version = "=0.1.0" }
+craft-proof = { package = "craft-proof", git = "https://github.com/storytold/craft-libs", rev = "21804e1e7e523b7d17d6ad6b80d401eee3e14320", version = "=0.1.0" }
