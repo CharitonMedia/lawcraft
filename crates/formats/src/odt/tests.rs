@@ -54,12 +54,15 @@ fn zip_of(entries: &[(&str, &[u8])]) -> Vec<u8> {
     z.finish().unwrap().into_inner()
 }
 
-/// `bytes` (a package) with the size its central directory declares for `name` set to `size`.
+/// `bytes` (a package) with the size declared for `name` set to `size`, in its local header and
+/// in the central directory: an entry whose two headers disagree is refused before it is read.
 fn declare_size(mut bytes: Vec<u8>, name: &str, size: u32) -> Vec<u8> {
-    let at = (0..bytes.len())
-        .find(|&i| bytes[i..].starts_with(b"PK\x01\x02") && bytes.get(i + 46..).is_some_and(|r| r.starts_with(name.as_bytes())))
-        .unwrap();
-    bytes[at + 24..at + 28].copy_from_slice(&size.to_le_bytes());
+    for (sig, size_at, name_at) in [(&b"PK\x03\x04"[..], 22, 30), (&b"PK\x01\x02"[..], 24, 46)] {
+        let at = (0..bytes.len())
+            .find(|&i| bytes[i..].starts_with(sig) && bytes.get(i + name_at..).is_some_and(|r| r.starts_with(name.as_bytes())))
+            .unwrap();
+        bytes[at + size_at..at + size_at + 4].copy_from_slice(&size.to_le_bytes());
+    }
     bytes
 }
 
@@ -95,14 +98,26 @@ fn pictures_over_the_budget_are_not_inflated() {
     assert_eq!(pics.get(&mut z, "big.png"), None);
     assert_eq!(pics.room, 1000);
     assert_eq!(pics.get(&mut z, "ok.png").map(|d| d.len()), Some(300));
-    // One inflating to more than it declares stops a byte past the budget and uses it up:
-    // nothing is inflated after it.
-    let liar = declare_size(zip_of(&[("liar.png", &[0u8; 5000]), ("ok.png", &[5u8; 10])]), "liar.png", 10);
+    // One inflating to more than it declares is cut off and fails. What it inflated is charged,
+    // within the budget, and it is not read again; an honest entry that fits what is left still is.
+    let liar = declare_size(zip_of(&[("liar.png", &[0u8; 5000]), ("ok.png", &[5u8; 10])]), "liar.png", 1000);
     let mut z = archive(&liar);
     let mut pics = Pictures::new(1000);
     assert_eq!(pics.get(&mut z, "liar.png"), None);
-    assert_eq!(pics.room, 0);
-    assert_eq!(pics.get(&mut z, "ok.png"), None);
+    let left = pics.room;
+    assert!(left < 1000, "the bytes inflated are charged");
+    assert_eq!(pics.get(&mut z, "liar.png"), None);
+    assert_eq!(pics.room, left);
+    assert_eq!(pics.get(&mut z, "ok.png").map(|d| d.len()), Some(10));
+    assert!(pics.room < left);
+    // One whose central directory declares less than its own header does is refused unread.
+    let mut split = zip_of(&[("split.png", &[0u8; 5000])]);
+    let at = (0..split.len()).find(|&i| split[i..].starts_with(b"PK\x01\x02")).unwrap();
+    split[at + 24..at + 28].copy_from_slice(&10u32.to_le_bytes());
+    let mut z = archive(&split);
+    let mut pics = Pictures::new(1000);
+    assert_eq!(pics.get(&mut z, "split.png"), None);
+    assert_eq!(pics.room, 1000);
 }
 
 #[test]

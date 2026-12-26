@@ -377,3 +377,45 @@ fn comments_with_non_numeric_ids_open_in_linear_time() {
     let ids: std::collections::HashSet<_> = d.comments.keys().collect();
     assert_eq!(ids.len(), n, "every comment has its own id");
 }
+
+/// A Word file whose only entry is the main document, falling back to `word/document.xml`.
+fn one_part_docx() -> Vec<u8> {
+    zip(&[("word/document.xml", format!("<w:document {W_NS}><w:body><w:p><w:r><w:t>ok</w:t></w:r></w:p></w:body></w:document>").as_bytes())])
+}
+
+/// Set the uncompressed size the first entry of `z` declares, in its local header and in the
+/// central directory.
+fn declare_size(z: &mut [u8], size: u32) {
+    for (sig, at) in [([0x50u8, 0x4B, 0x03, 0x04], 22), ([0x50, 0x4B, 0x01, 0x02], 24)] {
+        let pos = z.windows(4).position(|w| w == sig).expect("header");
+        z[pos + at..pos + at + 4].copy_from_slice(&size.to_le_bytes());
+    }
+}
+
+#[test]
+fn a_word_file_cut_short_is_an_error() {
+    let good = sample();
+    for keep in [good.len() / 4, good.len() / 2, good.len() - 1] {
+        assert!(matches!(read(&good[..keep]), Err(DocxError::Zip(_))), "{keep} of {} bytes", good.len());
+    }
+}
+
+#[test]
+fn a_part_that_declares_more_than_the_limit_is_refused() {
+    let mut z = one_part_docx();
+    assert!(read(&z).is_ok());
+    // About 2 GB: more than the reader inflates for one part.
+    declare_size(&mut z, 0x7FFF_FFFF);
+    assert!(matches!(read(&z), Err(DocxError::Limit(_))));
+}
+
+#[test]
+fn entries_named_outside_the_package_are_not_its_parts() {
+    // A part is found by its name in the package; a name that climbs out of it, or a Windows
+    // path, is never taken for the part it would land on.
+    let doc = format!("<w:document {W_NS}><w:body><w:p><w:r><w:t>ok</w:t></w:r></w:p></w:body></w:document>");
+    for name in ["../word/document.xml", "word/../../word/document.xml", "word\\document.xml", "C:/word/document.xml"] {
+        let z = zip(&[("_rels/.rels", ROOT_RELS.as_bytes()), (name, doc.as_bytes())]);
+        assert!(matches!(read(&z), Err(DocxError::MissingPart(_))), "{name}");
+    }
+}
